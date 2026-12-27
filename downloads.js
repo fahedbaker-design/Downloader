@@ -6,7 +6,7 @@
 (function(){
 'use strict';
 if(window.__studioDownloads){window.__studioDownloads.close();}
-const VER='downloads-1.4.0';
+const VER='downloads-1.5.0';
 const D=document;
 /* the words follow the device's language, as Safari's own do */
 const AR=/^ar/i.test(navigator.language||''),L=(ar,en)=>AR?ar:en;
@@ -20,27 +20,53 @@ const size=n=>'\u2066'+(n<1024?n+' B':n<1048576?(n/1024).toFixed(0)+' KB':n<1073
 
 /* ---------- the parts on the device ---------- */
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+/* Safari's storage fails in ways that have nothing to do with space (user 2026-12-27: «8 GB free and it says there is no space», «Resume doesn't
+   resume»): it drops the connection while the page is in the background, sometimes without an answer, and Private Browsing refuses Blobs.
+   So every read and write opens a new connection and tries again when it fails, and a part is stored as plain bytes where a Blob is refused. */
+const TRIES=3,ANSWER=12000;
 let dbP=null;
-const db=()=>dbP||(dbP=(()=>{const r=indexedDB.open('studio-downloads',1);
-  r.onupgradeneeded=()=>{r.result.createObjectStore('items',{keyPath:'id'});r.result.createObjectStore('parts',{keyPath:['id','at']})};
-  return req(r)})());
+const db=()=>{if(dbP)return dbP;
+  const p=dbP=(()=>{const r=indexedDB.open('studio-downloads',1);
+    r.onupgradeneeded=()=>{r.result.createObjectStore('items',{keyPath:'id'});r.result.createObjectStore('parts',{keyPath:['id','at']})};
+    return req(r)})();
+  p.then(d=>{d.onclose=()=>{if(dbP===p)dbP=null}},()=>{if(dbP===p)dbP=null});return p};
+const forget=()=>{const p=dbP;dbP=null;if(p)p.then(d=>d.close()).catch(()=>{})};
+const inTime=p=>{let t;return Promise.race([p,new Promise((_,no)=>{t=setTimeout(()=>no(new DOMException('no answer','TimeoutError')),ANSWER)})]).finally(()=>clearTimeout(t))};
+const isFull=e=>!!e&&e.name==='QuotaExceededError';
+let bytes=false,noBlobs=false;   /* parts as plain bytes; and whether that is because Safari refused a Blob */
+async function steady(job){for(let n=1;;n++){
+  try{return await inTime(job())}catch(e){
+    if(!bytes&&/blob|clone/i.test(e.name+' '+e.message)){bytes=noBlobs=true}else if(n>1)bytes=true;
+    if(isFull(e)||n===TRIES)throw e;
+    forget();await new Promise(ok=>setTimeout(ok,300*n))}}}
 const range=id=>IDBKeyRange.bound([id,0],[id,Infinity]);
-/* resolves when the transaction is on the device, not only when the request is accepted */
-async function write(fn){const t=(await db()).transaction(['items','parts'],'readwrite');
-  const done=new Promise((ok,no)=>{t.oncomplete=()=>ok();t.onabort=t.onerror=()=>no(t.error||new Error('write'))});
-  fn(t.objectStore('items'),t.objectStore('parts'));return done}
+/* one write at a time. Resolves when the transaction is on the device, not only when the request is accepted; `then` changes the counts in memory,
+   only after that and before the next write */
+let last=Promise.resolve();
+function write(fn,then){
+  const p=last.then(()=>steady(async()=>{const f=await fn(),t=(await db()).transaction(['items','parts'],'readwrite');
+    await new Promise((ok,no)=>{t.oncomplete=()=>ok();t.onerror=e=>no(e.target.error||t.error||new Error('write'));t.onabort=()=>no(t.error||new Error('write'));
+      try{f(t.objectStore('items'),t.objectStore('parts'))}catch(e){no(e);try{t.abort()}catch(_){}}})})).then(()=>{if(then)then()});
+  last=p.catch(()=>{});return p}
+const read=(store,fn)=>steady(async()=>req(fn((await db()).transaction(store).objectStore(store))));
 const plain=it=>({id:it.id,url:it.url,name:it.name,got:it.got,total:it.total,segs:it.segs.map(({from,to,got})=>({from,to,got})),etag:it.etag,mod:it.mod,ranges:it.ranges,state:it.state,note:it.note,savedAt:it.savedAt||0});
-const keep=it=>write(i=>i.put(plain(it)));
+const keep=it=>write(()=>i=>i.put(plain(it)));
 /* the part and the new count go in one transaction, so the count never says more than what is there.
    segs: the sections of the file, each {from, to (0 = not known yet), got}; in memory also n (arrived, not written yet) and busy */
-const addPart=(it,g,blob)=>write((i,p)=>{p.put({id:it.id,at:g.from+g.got,blob});g.got+=blob.size;g.n-=blob.size;it.got+=blob.size;i.put(plain(it))});
+const addPart=(it,g,blob)=>{const len=blob.size;
+  return write(async()=>{const part={id:it.id,at:g.from+g.got};if(bytes)part.bytes=await blob.arrayBuffer();else part.blob=blob;
+    return(i,p)=>{const now=plain(it);now.got+=len;now.segs[it.segs.indexOf(g)].got+=len;p.put(part);i.put(now)}},
+  ()=>{g.got+=len;g.n-=len;it.got+=len})};
 const fresh=()=>[{from:0,to:0,got:0}];
-const wipe=it=>write((i,p)=>{p.delete(range(it.id));it.got=0;it.segs=fresh();i.put(plain(it))});
-const drop=it=>write((i,p)=>{p.delete(range(it.id));i.delete(it.id)});
-/* the kept parts in the file's order; null if one is missing */
-async function parts(it){const all=await req((await db()).transaction('parts').objectStore('parts').getAll(range(it.id)));
-  let at=0;for(const p of all){if(p.at!==at)return null;at+=p.blob.size}
-  return at===it.got?all.map(p=>p.blob):null}
+const wipe=it=>write(()=>(i,p)=>{p.delete(range(it.id));i.put({...plain(it),got:0,segs:fresh()})},()=>{it.got=0;it.segs=fresh()});
+const drop=it=>write(()=>(i,p)=>{p.delete(range(it.id));i.delete(it.id)});
+/* the kept parts in the file's order, read one by one; null if one is missing */
+async function parts(it){const out=[];let at=0;
+  for(const key of await read('parts',s=>s.getAllKeys(range(it.id)))){
+    if(key[1]!==at)return null;
+    const p=await read('parts',s=>s.get(key));if(!p)return null;
+    const b=p.blob||new Blob([p.bytes]);out.push(b);at+=b.size}
+  return at===it.got?out:null}
 
 /* ---------- the window ----------
    User 2026-12-27: «these are not Apple's design rules: Apple doesn't colour file icons, and its buttons and fields are capsules». So, after
@@ -207,7 +233,10 @@ $('.go').onclick=()=>{if(link.value.trim())start();else[...$('.links').children]
 
 /* ---------- one download ---------- */
 const stopError=note=>Object.assign(new Error(note),{stop:true});
-const FULL=L('لا مساحة كافية على الجهاز. احفظ أو احذف ملفًا ثم تابع','Not enough space on this device. Save or clear a file, then resume');
+/* the space is blamed only when Safari itself says so; any other failure shows its name */
+const unkept=e=>isFull(e)?L('بلغ التخزين الحد الذي يسمح به Safari لهذا الموقع. احفظ ملفًا أو امسحه ثم تابع','Safari’s storage limit for this site is reached. Save or clear a file, then resume')
+  :L('تعذّر الحفظ على الجهاز. اضغط متابعة','Couldn’t write to this device. Tap resume')+' ('+(e&&e.name||'Error')+')';
+const PRIVATE=L('أنت في التصفح الخاص: يضيع التنزيل إن أغلقت الصفحة','Private Browsing: the download is lost if you close this page');
 function nameOf(res,url){
   const cd=res&&res.headers.get('content-disposition')||'';let n='';
   const star=cd.match(/filename\*\s*=\s*UTF-8''([^;]+)/i),simple=cd.match(/filename\s*=\s*("([^"]*)"|[^;]+)/i);
@@ -236,8 +265,9 @@ async function pull(it,g,ready){
   const ctl=new AbortController();it.ctls.add(ctl);
   let timer,buf=[];const alive=()=>{clearTimeout(timer);timer=setTimeout(()=>ctl.abort(),STALL)};
   g.n=0;
-  const flush=async()=>{if(!g.n)return;const b=new Blob(buf),was=g.got,sum=it.got;buf=[];
-    try{await addPart(it,g,b)}catch(e){if(g.got!==was){g.got=was;it.got=sum}g.n=0;throw stopError(FULL)}};
+  const flush=async()=>{if(!g.n)return;const b=new Blob(buf);buf=[];
+    try{await addPart(it,g,b)}catch(e){g.n=0;throw stopError(unkept(e))}
+    if(noBlobs)hint(PRIVATE)};
   alive();
   try{
     const at=g.from+g.got;
@@ -250,7 +280,7 @@ async function pull(it,g,ready){
     const cr=(res.headers.get('content-range')||'').match(/bytes (\d+)-\d+\/(\d+|\*)/),len=+(res.headers.get('content-length')||0);
     const etag=res.headers.get('etag')||'',mod=res.headers.get('last-modified')||'',part=res.status===206;
     const total=cr&&cr[2]!=='*'?+cr[2]:len&&!at&&!g.to&&!res.headers.get('content-encoding')?len:0;
-    if(at||it.got){
+    if(at||it.got||it.segs.length>1){
       /* the rest must belong to the same file: same size and same mark, and it must start where it was asked */
       if(!part||total&&it.total&&total!==it.total||etag&&it.etag&&etag!==it.etag||mod&&it.mod&&mod!==it.mod||cr&&+cr[1]!==at)
         throw Object.assign(new Error('changed'),{restart:true,refuse:!part})}
@@ -261,7 +291,7 @@ async function pull(it,g,ready){
       if(old){old.url=it.url;throw Object.assign(new Error('same'),{same:old})}
       Object.assign(it,{total,etag,mod,ranges:part});g.to=total}
     it.cut='';
-    await keep(it).catch(()=>{throw stopError(FULL)});
+    await keep(it).catch(e=>{throw stopError(unkept(e))});
     ready();
     const rd=res.body.getReader();
     for(;;){alive();const{done,value}=await rd.read();if(done)break;
@@ -304,17 +334,25 @@ function share(it){return new Promise((ok,no)=>{
     if(--live===0)over?no(over):ok()}
   const first=section(it);if(!first){ok();return}
   line(first);if(it.got)more()})}
+/* the sections must follow each other and add up to what is kept. Before 1.5.0, a write that failed at the very start left overlapping ones,
+   and such a file could never be completed */
+const sound=it=>{const a=[...it.segs].sort((x,y)=>x.from-y.from);let at=0,sum=0;
+  for(const g of a){if(g.from!==at||g.to&&g.got>g.to-g.from)return false;at=g.to;sum+=g.got}
+  return sum===it.got&&(at===it.total||a.length===1&&!at)};
 async function run(it){Object.assign(it,{state:'run',speed:0,cut:'',ctls:new Set(),naps:new Set()});paint();
   const now=()=>it.got+it.segs.reduce((a,g)=>a+(g.n||0),0);
   let b0=now(),t0=Date.now();
   const tick=setInterval(()=>{const b=now(),t=Date.now(),v=Math.max(0,b-b0)/(t-t0)*1000;it.speed=it.speed?it.speed*.6+v*.4:v;b0=b;t0=t;if(it.state==='run')paint()},700);
   let again=0;
   while(it.state==='run'&&!closed){
-    try{await share(it);if(it.state==='run'&&!closed&&it.total===it.got&&!it.segs.some(g=>left(g)>0)){it.state='done';it.note=''}}
+    try{
+      if(!sound(it))await wipe(it).catch(e=>{throw stopError(unkept(e))});
+      await share(it);
+      if(it.state==='run'&&!closed){if(it.total===it.got&&!it.segs.some(g=>left(g)>0)){it.state='done';it.note=''}else throw Object.assign(new Error('sections'),{restart:true})}}
     catch(e){
       if(it.state!=='run'||closed)break;
       if(e.same){clearInterval(tick);items=items.filter(o=>o!==it);it.gone=true;await drop(it);e.same.state='wait';e.same.note='';paint();return}
-      if(e.restart){await wipe(it).catch(()=>{});if(again)await nap(it,WAITS[Math.min(again,WAITS.length-1)]);again++;continue}
+      if(e.restart){try{await wipe(it)}catch(x){it.state='stop';it.note=unkept(x);break}if(again)await nap(it,WAITS[Math.min(again,WAITS.length-1)]);again++;continue}
       it.state='stop';it.note=e.message||String(e)}}
   clearInterval(tick);it.speed=0;if(!it.gone){paint();await keep(it).catch(()=>{})}}
 
@@ -341,16 +379,17 @@ async function add(url,name){hint('');
   if(had){if(had.state!=='done'&&had.state!=='run')resume(had);return}
   const it={id:Date.now()+'-'+Math.random().toString(36).slice(2,8),url,name:name||nameOf(null,url),got:0,total:0,segs:fresh(),etag:'',mod:'',ranges:false,state:'wait',note:''};
   items.push(it);paint();
-  try{await keep(it)}catch(_){it.state='stop';it.note=FULL;paint();return}
+  try{await keep(it)}catch(e){it.state='stop';it.note=unkept(e);paint();return}
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   work()}
 async function save(it){
-  const blobs=await parts(it).catch(()=>null);
-  if(!blobs){await wipe(it);it.state='stop';it.note=L('ضاعت أجزاء من الملف على الجهاز. اضغط متابعة لتنزيله من جديد','Parts of the file were lost. Tap resume to download it again');paint();await keep(it);return}
+  let blobs;
+  try{blobs=await parts(it)}catch(e){hint(L('تعذّرت قراءة الملف من الجهاز. اضغط حفظ مرة أخرى','Couldn’t read the file from this device. Tap Save again')+' ('+e.name+')');return}
+  if(!blobs){await wipe(it).catch(()=>{});it.state='stop';it.note=L('ضاعت أجزاء من الملف على الجهاز. اضغط متابعة لتنزيله من جديد','Parts of the file were lost. Tap resume to download it again');paint();await keep(it).catch(()=>{});return}
   const f=new Blob(blobs,{type:'application/octet-stream'});
   const a=D.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=it.name;hint('');D.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(u),6e5);
-  it.savedAt=Date.now();paint();await keep(it)}
+  it.savedAt=Date.now();paint();await keep(it).catch(()=>{})}
 
 /* ---------- the person's actions ---------- */
 const bad=L('الصق رابطًا كاملًا يبدأ بـ https','Paste a full link that starts with https');
@@ -410,7 +449,7 @@ function close(){closed=true;items.forEach(halt);D.removeEventListener('visibili
 window.__studioDownloads={close,VER};
 
 (async()=>{links();paint();
-  try{const all=await req((await db()).transaction('items').objectStore('items').getAll());
+  try{const all=await read('items',s=>s.getAll());
     for(const it of all){it.named=it.got>0;
       if(it.savedAt&&Date.now()-it.savedAt>KEEP_SAVED){await drop(it);continue}
       /* a download the page was closed on goes on by itself; a paused one stays paused */
