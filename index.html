@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="robots" content="noindex">
-<title>التنزيلات</title>
+<title>Downloader</title>
+<meta name="apple-mobile-web-app-title" content="Downloader">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.png">
 <style>
 :root{--bg:#f2f2f7;--card:#fff;--fill:#f2f2f7;--ink:#000;--ink2:rgba(60,60,67,.6);--blue:#007aff;color-scheme:light dark}
 @media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--fill:#2c2c2e;--ink:#fff;--ink2:rgba(235,235,245,.6);--blue:#0a84ff}}
@@ -32,7 +35,7 @@ b{font-weight:600}
   <h1>زر Downloader</h1>
   <p class="sub">زر واحد لمودل ولكل المواقع · يُحفظ في مفضلة Safari مرة واحدة</p>
 
-  <p class="note">إن كان زر «سحب مودل» عندك من قبل فلا تحتاج إلى الخطوتين 1 و2: هو نفسه صار يعمل في كل المواقع.</p>
+  <p class="note">عندك زر قديم؟ انسخ الكود من الخطوة 1، ثم عدّل الزر نفسه في المفضلة والصق الكود مكان عنوانه.</p>
 
   <div class="card">
     <b>1. انسخ كود الزر</b>
@@ -78,7 +81,7 @@ b{font-weight:600}
 </main>
 <script>
 const SRC=new URL('moodle-pull.js',location.href).href;
-const code=`javascript:(function(){var s=document.createElement('script');s.src='${SRC}?v='+Date.now();s.onerror=function(){alert('هذا الموقع يمنع أداة التنزيلات')};document.body.appendChild(s)})();`;
+const code=`javascript:(function(){var s=document.createElement('script');s.src='${SRC}?v='+Date.now();s.onerror=function(){alert('لم يفتح Downloader. انتظر حتى يكتمل تحميل الصفحة ثم اضغط مرة أخرى. إن تكررت الرسالة فالموقع يمنعه.')};document.body.appendChild(s)})();`;
 const ta=document.getElementById('code');ta.value=code;
 document.getElementById('copy').onclick=async e=>{try{await navigator.clipboard.writeText(code)}catch(_){ta.focus();ta.select();document.execCommand('copy')}e.target.textContent='تم النسخ';setTimeout(()=>e.target.textContent='نسخ الكود',1500)};
 document.getElementById('open').onclick=()=>{const s=document.createElement('script');s.src=new URL('downloads.js',location.href).href+'?v='+Date.now();document.body.appendChild(s);s.onload=()=>s.remove()};
