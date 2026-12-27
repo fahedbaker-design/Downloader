@@ -5,20 +5,25 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="robots" content="noindex">
 <title>التنزيلات</title>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#ececeb;--card:#f6f6f5;--ink:#222;--mute:#6b6b6b;--line:#d6d6d4}
+:root{--bg:#f2f2f7;--card:#fff;--fill:#f2f2f7;--ink:#000;--ink2:rgba(60,60,67,.6);--blue:#007aff;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--fill:#2c2c2e;--ink:#fff;--ink2:rgba(235,235,245,.6);--blue:#0a84ff}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 Inter,"IBM Plex Sans Arabic",system-ui,sans-serif;-webkit-text-size-adjust:100%}
-main{max-width:720px;margin:0 auto;padding:24px 16px 64px}
-h1{font-size:24px;font-weight:600;margin:0 0 4px}
-.sub{color:var(--mute);font-size:12px;font-weight:600;margin:0 0 20px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 12px}
-ol{margin:0;padding-inline-start:22px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 -apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+main{max-width:720px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:34px;line-height:1.2;margin:0 0 4px;padding:0 20px}
+.sub{color:var(--ink2);margin:0 0 20px;padding:0 20px}
+/* the same measures as the two windows: concentric corners (card 32 = padding 20 + 12 for the code box), capsule buttons */
+.card{background:var(--card);border-radius:32px;padding:20px;margin:0 0 16px}
+ol{margin:8px 0 0;padding-inline-start:24px}
 li{margin:0 0 10px}
-textarea{width:100%;height:96px;border:1px solid var(--line);border-radius:8px;padding:10px;font:13px/1.4 ui-monospace,Menlo,monospace;direction:ltr;text-align:left;background:#fff;color:var(--ink);resize:none}
-button{height:40px;padding:0 18px;border:0;border-radius:8px;background:#2b2b2b;color:#fff;font:inherit;font-weight:600;cursor:pointer;margin-top:8px}
-.note{font-size:12px;color:var(--mute)}
+textarea{display:block;width:100%;height:112px;margin:12px 0;border:0;border-radius:12px;padding:12px 16px;font:13px/1.45 ui-monospace,Menlo,monospace;direction:ltr;text-align:left;background:var(--fill);color:var(--ink);resize:none;outline:none}
+textarea:focus{box-shadow:0 0 0 2px var(--blue)}
+button{display:block;width:100%;height:48px;padding:0 20px;border:0;border-radius:24px;background:var(--fill);color:var(--blue);font:inherit;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:active{opacity:.6}
+#copy{background:var(--blue);color:#fff}
+.note{font-size:15px;color:var(--ink2);margin:12px 0}
+main>.note{padding:0 20px}
 b{font-weight:600}
 </style>
 </head>

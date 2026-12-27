@@ -4,7 +4,7 @@
 (function(){
 'use strict';
 if(window.__gradePull){window.__gradePull.remove();}
-const VER='moodle-1.3.0';
+const VER='moodle-1.4.0';
 /* 1.2.0 (user 2026-12-27: «merge the two, one icon; Moodle's icon serves other sites too»): the one bookmark looks at the page.
    An exercise in Moodle = this card. Any other page, in Moodle or any site = the download manager (downloads.js). */
 if(!(window.M&&M.cfg&&M.cfg.wwwroot&&/\/mod\/assign\/view\.php/.test(location.pathname))){
@@ -19,7 +19,9 @@ const kb=n=>'\u2066'+(n<1024?n+' B':n<1048576?(n/1024).toFixed(0)+' KB':(n/10485
 
 /* ---------- panel (4.78.0, user 2026-12-16: «4.77.0 is too small on the iPad: something inspired by Safari on the iPad,
    with the important details and each stage's completion») ----------
-   A card like Safari's Downloads popover on the iPad: blurred glass, system font and sizes (17 / 15 px), system blue,
+   1.4.0 (user 2026-12-27: «Apple's buttons and fields are capsules, not rounded rectangles; reconsider the whole design»): capsules and
+   circles, concentric corners (card 40 = margin 16 + list 24 = half of the 48 px button). The same shell as downloads.js; its rules are there.
+   A card like Safari's Downloads popover on the iPad: system font and sizes (17 / 15 px), system blue,
    a ✓ per stage and a download progress bar. It follows Safari's light/dark setting live (prefers-color-scheme inside
    the shadow root). Bottom centre. Lives in a shadow root so Moodle's styles never mix in. */
 const box=D.createElement('div');window.__gradePull=box;
@@ -33,21 +35,23 @@ R.innerHTML=`<style>
   --blue:#0a84ff;--green:#30d158;--red:#ff453a;--orange:#ff9f0a}}
 *{box-sizing:border-box}
 .w{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:0 16px max(20px,env(safe-area-inset-bottom));transform-origin:50% 100%}
-.card{pointer-events:auto;width:min(480px,100%);border-radius:24px;overflow:hidden;
+.card{pointer-events:auto;width:min(480px,100%);border-radius:40px;overflow:hidden;
   /* 4.78.2 (user: «no need for transparency, my Safari doesn't use it»): solid. 4.78.3 (user: «in light, the outer frame is white and the inside grey»):
      light = white card + grey #f2f2f7 list, dark = #1c1c1e card + #2c2c2e list */
   background:var(--bg);border:.5px solid var(--edge);box-shadow:0 10px 36px rgba(0,0,0,.2);
   color:var(--ink);font:17px/1.3 -apple-system,BlinkMacSystemFont,system-ui,"SF Pro Text","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;text-align:start}
-.hd{display:flex;align-items:center;gap:12px;padding:16px 16px 12px 20px;padding-inline:20px 14px}
-.hd .tx{flex:1;min-width:0}
+.hd{display:flex;align-items:center;gap:8px;padding:16px 16px 12px;position:relative;cursor:grab}
+.hd::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:var(--track)}
+.hd::after{content:"";flex:none;order:-1;width:44px}
+.hd .tx{flex:1;min-width:0;text-align:center}
 .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .c{font-size:15px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.c:empty{display:none}
-button{flex:none;border:0;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.x{width:30px;height:30px;border-radius:50%;background:var(--track);color:var(--ink2);display:grid;place-items:center;padding:0}
-.x svg{width:12px;height:12px;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;fill:none}
-ul{list-style:none;margin:0 16px;padding:0;border-radius:14px;background:var(--fill)}
-li{display:flex;align-items:center;gap:12px;min-height:52px;padding:10px 14px;position:relative}
-li+li::before{content:"";position:absolute;top:0;inset-inline:50px 0;border-top:.5px solid var(--sep)}
+button{flex:none;border:0;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}button:active{opacity:.6}
+.x{width:44px;height:44px;border-radius:50%;background:var(--fill);color:var(--ink);display:grid;place-items:center;padding:0}
+.x svg{width:15px;height:15px;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;fill:none}
+ul{list-style:none;margin:0 16px;padding:0;border-radius:24px;background:var(--fill)}
+li{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 16px;position:relative}
+li+li::before{content:"";position:absolute;top:0;inset-inline:52px 16px;border-top:.5px solid var(--sep)}
 .mk{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;border:1.5px solid var(--sep);color:var(--ink2)}
 .mk svg{width:14px;height:14px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 li[data-s=ok] .mk{background:var(--green);border-color:var(--green)}
@@ -65,18 +69,18 @@ li[data-s=now] .mk{border-color:var(--blue);color:var(--blue)}
 .bar i{display:block;height:100%;width:0;background:var(--blue);border-radius:2px;transition:width .2s}
 li.p .bar{display:block}
 .ft{padding:16px}
-.go{width:100%;height:50px;border-radius:14px;background:var(--blue);color:#fff;font-weight:600}
+.go{width:100%;height:48px;border-radius:24px;background:var(--blue);color:#fff;font-weight:600}
 .go.g{background:var(--fill);color:var(--blue)}
 .go:disabled{opacity:.4;cursor:default}.go[hidden]{display:none}
 .h{font-size:13px;color:var(--ink2);text-align:center;margin:10px 0 0}.h:empty{display:none}
 /* the ZIP's name, editable from the start (an iOS text field) */
 .nmw{display:flex;align-items:center;gap:6px;margin-top:8px}.nmw[hidden]{display:none}
-.nm{flex:1;min-width:0;height:40px;border:0;border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink);font:inherit;outline:none;-webkit-appearance:none}
+.nm{flex:1;min-width:0;height:44px;border:0;border-radius:22px;padding:0 16px;background:var(--bg);color:var(--ink);font:inherit;outline:none;-webkit-appearance:none}
 .nm:focus{box-shadow:0 0 0 2px var(--blue)}
 .nmw span{color:var(--ink2);font-size:15px}
 </style><div class="w"><div class="card" dir="rtl" role="dialog" aria-label="سحب من مودل">
 <div class="hd"><div class="tx"><div class="t">سحب من مودل</div><div class="c"></div></div><button class="x" aria-label="إغلاق"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button></div>
-<ul>${STAGES.map((n,i)=>`<li data-s="wait"><span class="mk">${i+1}</span><div class="tx"><div class="n">${n}</div><div class="d"></div>${i===3?'<div class="nmw" hidden><input class="nm" dir="auto" enterkeyhint="done" autocomplete="off" aria-label="اسم الملف"><span>.zip</span></div>':''}<div class="bar"><i></i></div></div></li>`).join('')}</ul>
+<ul>${STAGES.map((n,i)=>`<li data-s="wait"><span class="mk">${i+1}</span><div class="tx"><div class="n">${n}</div><div class="d"></div>${i===3?'<div class="nmw" hidden><input class="nm" dir="auto" enterkeyhint="done" autocomplete="off" aria-label="اسم الملف"><span dir="ltr">.zip</span></div>':''}<div class="bar"><i></i></div></div></li>`).join('')}</ul>
 <div class="ft"><button class="go" hidden></button><p class="h"></p></div></div></div>`;
 D.body.appendChild(box);
 /* 4.78.1 (user: «opening Safari's sidebar shrinks everything on screen, the card too»): the card keeps one size on the screen.

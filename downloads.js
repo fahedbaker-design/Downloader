@@ -6,7 +6,7 @@
 (function(){
 'use strict';
 if(window.__studioDownloads){window.__studioDownloads.close();}
-const VER='downloads-1.3.0';
+const VER='downloads-1.4.0';
 const D=document;
 /* the words follow the device's language, as Safari's own do */
 const AR=/^ar/i.test(navigator.language||''),L=(ar,en)=>AR?ar:en;
@@ -42,10 +42,14 @@ async function parts(it){const all=await req((await db()).transaction('parts').o
   let at=0;for(const p of all){if(p.at!==at)return null;at+=p.blob.size}
   return at===it.got?all.map(p=>p.blob):null}
 
-/* ---------- the window (user 2026-12-27: «balance the new design and the original one, inspired by Apple's strong designs»):
-   the card of «سحب مودل» (bottom centre, title and line under it, grey inset group, 50 px blue button), with the App Store's round
-   progress button and capsules in its rows, and a black capsule like the Dynamic Island when it is folded.
-   System font, sizes and colours; follows light and dark. In a shadow root, so the page's styles never mix in ---------- */
+/* ---------- the window ----------
+   User 2026-12-27: «these are not Apple's design rules: Apple doesn't colour file icons, and its buttons and fields are capsules». So, after
+   Apple's guidelines (Buttons; Adopting Liquid Glass; WWDC25 «Get to know the new design system»):
+   - every button and field is a capsule or a circle (radius = half the height), with a hit area of 44 px or more;
+   - corners are concentric: card 40 = margin 16 + list 24, and 24 is also half of the 48 px button and field;
+   - one accent, blue. One filled button at most, the big one; the buttons in the rows are quiet capsules; file icons have no colour;
+   - tall rows, lines inset on both sides, section headers in normal case. Solid, no glass (user 2026-12-16).
+   The same shell as moodle-pull.js. System font, light and dark. In a shadow root, so the page's styles never mix in ---------- */
 const box=D.createElement('div');
 box.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:2147483647;pointer-events:none';
 const R=box.attachShadow({mode:'open'});
@@ -55,54 +59,54 @@ const ICON={stop:RING+'<rect class="sq" x="11.5" y="11.5" width="9" height="9" r
   again:RING+'<path class="ar" d="M16 10.5v10.6M11.6 17l4.4 4.3 4.4-4.3"/></svg>'};
 const TICK='<svg viewBox="0 0 14 14"><path d="m3 7.5 2.6 2.6L11 4.5"/></svg>';
 R.innerHTML=`<style>
-:host{--bg:#fff;--edge:rgba(0,0,0,.08);--ink:#000;--ink2:rgba(60,60,67,.6);--sep:rgba(60,60,67,.18);--fill:#f2f2f7;--track:rgba(120,120,128,.24);--cap:rgba(120,120,128,.16);--blue:#007aff;--green:#34c759;--red:#ff3b30}
-@media (prefers-color-scheme:dark){:host{--bg:#1c1c1e;--edge:rgba(255,255,255,.1);--ink:#fff;--ink2:rgba(235,235,245,.6);--sep:rgba(84,84,88,.6);--fill:#2c2c2e;--track:rgba(120,120,128,.36);--cap:rgba(120,120,128,.32);--blue:#0a84ff;--green:#30d158;--red:#ff453a}}
+:host{--bg:#fff;--edge:rgba(0,0,0,.08);--ink:#000;--ink2:rgba(60,60,67,.6);--sep:rgba(60,60,67,.18);--fill:#f2f2f7;--track:rgba(120,120,128,.24);--cap:#fff;--blue:#007aff;--red:#ff3b30}
+@media (prefers-color-scheme:dark){:host{--bg:#1c1c1e;--edge:rgba(255,255,255,.1);--ink:#fff;--ink2:rgba(235,235,245,.6);--sep:rgba(84,84,88,.6);--fill:#2c2c2e;--track:rgba(120,120,128,.36);--cap:#1c1c1e;--blue:#0a84ff;--red:#ff453a}}
 *{box-sizing:border-box}[hidden]{display:none!important}
 .w{position:absolute;left:0;right:0;bottom:0;padding:0 16px max(20px,env(safe-area-inset-bottom));transform-origin:50% 100%;display:flex;justify-content:center;
   color:var(--ink);font:17px/1.3 -apple-system,BlinkMacSystemFont,system-ui,"SF Pro Text","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;text-align:start}
-.card{pointer-events:auto;width:min(480px,100%);display:flex;flex-direction:column;border-radius:24px;overflow:hidden;background:var(--bg);border:.5px solid var(--edge);box-shadow:0 10px 36px rgba(0,0,0,.2);transform-origin:50% 100%;animation:in .34s cubic-bezier(.2,.9,.3,1)}
+.card{pointer-events:auto;width:min(480px,100%);display:flex;flex-direction:column;border-radius:40px;overflow:hidden;background:var(--bg);border:.5px solid var(--edge);box-shadow:0 10px 36px rgba(0,0,0,.2);transform-origin:50% 100%;animation:in .34s cubic-bezier(.2,.9,.3,1)}
 @keyframes in{from{opacity:0;transform:translateY(24px) scale(.94)}}
 button{flex:none;border:0;padding:0;background:none;color:var(--blue);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button:active{opacity:.6}
 svg{display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.hd{flex:none;display:flex;align-items:center;gap:12px;padding:20px 14px 12px;padding-inline:20px 14px;position:relative;cursor:grab}
+.hd{flex:none;display:flex;align-items:center;gap:8px;padding:16px 16px 12px;position:relative;cursor:grab}
+.hd::after{content:"";flex:none;order:-1;width:44px}
 .hd::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:var(--track)}
-.hd .tx{flex:1;min-width:0}.t{font-weight:600}
+.hd .tx{flex:1;min-width:0;text-align:center}.t{font-weight:600}
 .c{font-size:15px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
-.x{width:30px;height:30px;border-radius:50%;background:var(--track);color:var(--ink2);display:grid;place-items:center}.x svg{width:12px;height:12px}
+.x{width:44px;height:44px;border-radius:50%;background:var(--fill);color:var(--ink);display:grid;place-items:center}.x svg{width:16px;height:16px;stroke-width:1.7}
 .sc{overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 16px}
-.g{display:flex;justify-content:space-between;align-items:center;min-height:32px;padding:0 14px;font-size:13px;color:var(--ink2)}.g button{font-size:15px;height:32px}
-ul{list-style:none;margin:0 0 12px;padding:0;border-radius:14px;background:var(--fill)}ul:empty{display:none}
-li{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 14px;position:relative}
-li+li::before{content:"";position:absolute;top:0;inset-inline:66px 0;border-top:.5px solid var(--sep)}
+.g{padding:8px 16px;font-size:15px;font-weight:600;color:var(--ink2)}
+.clear{display:block;height:44px;padding:0 20px;margin:4px auto -12px;border-radius:22px}
+ul{list-style:none;margin:0 0 12px;padding:0;border-radius:24px;background:var(--fill)}ul:empty{display:none}
+li{display:flex;align-items:center;gap:12px;min-height:68px;padding:12px 16px;position:relative}
+li+li::before{content:"";position:absolute;top:0;inset-inline:68px 16px;border-top:.5px solid var(--sep)}
 li[hidden]+li:not(li:not([hidden])~li)::before{display:none}
-.f{flex:none;width:36px;height:44px;margin:0 2px;filter:drop-shadow(0 .5px 1.2px rgba(0,0,0,.28))}
+.f{flex:none;width:36px;height:44px;margin:0 2px;color:#8e8e93;filter:drop-shadow(0 .5px 1.2px rgba(0,0,0,.28))}
 .f svg{width:36px;height:44px;stroke-width:1.7}.f text{stroke:none;font:700 8px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;text-anchor:middle;direction:ltr}
 li .tx{flex:1;min-width:0}
 .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .d{font-size:15px;color:var(--ink2);font-variant-numeric:tabular-nums}.d:empty{display:none}li.bad .d{color:var(--red)}
-.b{min-width:44px;height:44px;margin:-6px 0;display:grid;place-items:center}
+.b{min-width:44px;height:44px;margin:-6px 0;border-radius:22px;display:grid;place-items:center}
 .b svg{width:32px;height:32px}.b .tr{stroke:var(--track);stroke-width:3}.b .pr{stroke-width:3;stroke-dasharray:0 100;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dasharray .3s}
 .b .sq{fill:currentColor;stroke:none}.b .ar{stroke-width:2.2}
 .b.sp svg{animation:sp 1s linear infinite}.b.sp .pr{stroke-dasharray:24 100}@keyframes sp{to{transform:rotate(360deg)}}
-.b span{height:32px;padding:0 16px;border-radius:16px;display:grid;place-items:center;font-size:15px;font-weight:600;background:var(--cap);color:var(--blue)}
-.b.sv span{background:var(--blue);color:#fff}
-.b.ok i{width:26px;height:26px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center}.b.ok svg{width:15px;height:15px;stroke-width:3}
+.b span{height:32px;min-width:68px;padding:0 16px;border-radius:16px;display:grid;place-items:center;font-size:15px;font-weight:600;background:var(--cap);color:var(--blue)}
+.b.ok{color:var(--ink2)}.b.ok svg{width:22px;height:22px;stroke-width:1.5}
 .ft{flex:none;padding:4px 16px 16px}
-.url{width:100%;height:50px;border:0;border-radius:14px;padding:0 16px;background:var(--fill);color:var(--ink);font:inherit;outline:none;-webkit-appearance:none}
+.url{width:100%;height:48px;border:0;border-radius:24px;padding:0 20px;background:var(--fill);color:var(--ink);font:inherit;outline:none;-webkit-appearance:none}
 .url:focus{box-shadow:0 0 0 2px var(--blue)}
 .url:placeholder-shown{direction:${AR?'rtl':'ltr'}}.url::placeholder{color:var(--ink2);opacity:1}
-.go{width:100%;height:50px;border-radius:14px;background:var(--blue);color:#fff;font-weight:600;margin-top:10px}
+.go{width:100%;height:48px;border-radius:24px;background:var(--blue);color:#fff;font-weight:600;margin-top:12px}
 .h{font-size:13px;color:var(--red);text-align:center;margin:10px 0 0}.h:empty{display:none}
-.fold{pointer-events:auto;display:flex;align-items:center;gap:10px;height:52px;max-width:min(320px,100%);padding:0 18px;padding-inline:10px 18px;border-radius:26px;background:#000;color:#fff;border:.5px solid rgba(255,255,255,.16);box-shadow:0 8px 28px rgba(0,0,0,.3);animation:in .34s cubic-bezier(.2,.9,.3,1)}
-.fold svg{flex:none;width:32px;height:32px;color:#0a84ff}.fold .tr{stroke:rgba(255,255,255,.22);stroke-width:3}.fold .pr{stroke-width:3;stroke-dasharray:0 100;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dasharray .3s}
-.fold.ok svg{color:#30d158}
-.fold bdi{min-width:0;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fold b{font-size:15px;font-weight:600;color:#0a84ff;font-variant-numeric:tabular-nums}.fold.ok b{color:#30d158}.fold b:empty{display:none}
+.fold{pointer-events:auto;display:flex;align-items:center;gap:12px;height:48px;max-width:min(320px,100%);padding-inline:8px 20px;border-radius:24px;background:var(--bg);color:var(--ink);border:.5px solid var(--edge);box-shadow:0 8px 28px rgba(0,0,0,.24);animation:in .34s cubic-bezier(.2,.9,.3,1)}
+.fold svg{flex:none;width:32px;height:32px;color:var(--blue)}.fold .tr{stroke:var(--track);stroke-width:3}.fold .pr{stroke-width:3;stroke-dasharray:0 100;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dasharray .3s}
+.fold bdi{min-width:0;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fold b{font-size:15px;font-weight:600;color:var(--ink2);font-variant-numeric:tabular-nums}.fold b:empty{display:none}
 @media (prefers-reduced-motion:reduce){.card,.fold{animation:none}}
 </style><div class="w" dir="${AR?'rtl':'ltr'}"><div class="card" role="dialog" aria-label="${L('التنزيلات','Downloads')}">
 <div class="hd"><div class="tx"><div class="t">${L('التنزيلات','Downloads')}</div><div class="c"></div></div><button class="x" aria-label="${L('طي','Minimize')}"><svg viewBox="0 0 12 12"><path d="m1.5 4 4.5 4.5L10.5 4"/></svg></button></div>
 <div class="sc"><ul class="items"></ul><div class="g lk" hidden>${L('ملفات في هذه الصفحة','Files on This Page')}</div><ul class="links"></ul></div>
-<div class="ft"><input class="url" dir="auto" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${L('الصق رابط الملف','Paste a file link')}" aria-label="${L('رابط الملف','File link')}"><button class="go" hidden></button><p class="h" role="status"></p><div class="g" style="justify-content:center;margin:6px 0 -10px" hidden><button class="clear">${L('مسح القائمة','Clear List')}</button></div></div></div>
+<div class="ft"><input class="url" dir="auto" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${L('الصق رابط الملف','Paste a file link')}" aria-label="${L('رابط الملف','File link')}"><button class="go" hidden></button><p class="h" role="status"></p><div hidden><button class="clear">${L('مسح القائمة','Clear List')}</button></div></div></div>
 <button class="fold" hidden>${ICON.again}<bdi></bdi><b></b></button></div>`;
 D.body.appendChild(box);
 const $=s=>R.querySelector(s),link=$('.url');
@@ -135,24 +139,24 @@ const hint=t=>{$('.h').textContent=t||''};
 /* states: wait (in the queue), run, pause, stop (needs the person), done */
 let items=[],closed=false;
 const ext=n=>(n.match(/\.([a-z0-9]{1,5})$/i)||['',''])[1].toUpperCase();
-/* a file icon like the ones in Apple's Files (user 2026-12-27: «proper file icons, not coloured squares»): a white page with a folded
-   corner, the sign of its kind, and the extension under it. The page stays white in dark mode, as in Files */
+/* a file icon like the ones in Apple's Files: a white page with a folded corner, the sign of its kind and the extension, all in one grey
+   (user 2026-12-27: «proper file icons, not coloured squares», then «Apple doesn't colour file icons this way»). White in dark mode too, as in Files */
 const KINDS=[
-  [/^PDF$/,'#e5352b','<path d="M10 14h9M10 18.5h16M10 23h16M10 27.5h11"/>'],
-  [/^(ZIP|RAR|7Z|TAR|GZ)$/,'#7a7a80','<path stroke-width="2.4" stroke-linecap="butt" d="M16.5 2v18" stroke-dasharray="2 2"/><path stroke-width="2.4" stroke-linecap="butt" d="M19 4v16" stroke-dasharray="2 2"/><rect x="14.7" y="20.5" width="6.4" height="8" rx="1.6"/><path d="M17.9 24.6v1.4"/>'],
-  [/^(MP4|M4V|MOV|WEBM|MKV|AVI)$/,'#8944ab','<rect x="8.5" y="14" width="19" height="14" rx="2.4"/><path fill="currentColor" d="m16 17.9 5.4 3.1-5.4 3.1z"/>'],
-  [/^(MP3|M4A|WAV)$/,'#e0264f','<path d="M14.6 26V15.4l9-1.9v10.6"/><circle cx="12.4" cy="26" r="2.2" fill="currentColor"/><circle cx="21.4" cy="24.1" r="2.2" fill="currentColor"/>'],
-  [/^(JPE?G|PNG|TIFF?|SVG|PSD|AI)$/,'#0a7ea4','<rect x="8.5" y="13.5" width="19" height="15" rx="2.4"/><circle cx="13.3" cy="18" r="1.5" fill="currentColor"/><path d="m9 26.4 5-4.4 3.4 2.9 4.3-4.6 5.4 5.4"/>'],
-  [/^(XLSX?|CSV)$/,'#1d8a45','<rect x="8.5" y="13.5" width="19" height="15" rx="1.8"/><path d="M8.5 18.5h19M8.5 23.5h19M15 13.5v15"/>'],
-  [/^PPTX?$/,'#d2570f','<rect x="8.5" y="13.5" width="19" height="12" rx="1.8"/><path d="M18 25.5v3.5M14 29h8M13 21.8v-2.3M18 21.8v-4.8M23 21.8v-3.4"/>'],
-  [/^EPUB$/,'#d97706','<path d="M18 15.4c-2.4-1.9-5.6-2.2-9-1.6v13c3.4-.6 6.6-.3 9 1.6 2.4-1.9 5.6-2.2 9-1.6v-13c-3.4-.6-6.6-.3-9 1.6zv13"/>'],
-  [/^(DWG|DXF|RVT|SKP|IFC|BLEND|OBJ|STL)$/,'#3d6fb4','<path d="m18 12.8 7.6 4.3v8.4L18 29.8l-7.6-4.3v-8.4zM10.6 17.2 18 21.4l7.4-4.2M18 21.4v8.2"/>'],
-  [/^(ISO|DMG|APK|IPA)$/,'#6b6b70','<circle cx="18" cy="21" r="7.6"/><circle cx="18" cy="21" r="2"/>'],
-  [/^(DOCX?|TXT)$/,'#1f6fd6','<path d="M10 14h11M10 18.5h16M10 23h16M10 27.5h8"/>']];
+  [/^PDF$/,'<path d="M10 14h9M10 18.5h16M10 23h16M10 27.5h11"/>'],
+  [/^(ZIP|RAR|7Z|TAR|GZ)$/,'<path stroke-width="2.4" stroke-linecap="butt" d="M16.5 2v18" stroke-dasharray="2 2"/><path stroke-width="2.4" stroke-linecap="butt" d="M19 4v16" stroke-dasharray="2 2"/><rect x="14.7" y="20.5" width="6.4" height="8" rx="1.6"/><path d="M17.9 24.6v1.4"/>'],
+  [/^(MP4|M4V|MOV|WEBM|MKV|AVI)$/,'<rect x="8.5" y="14" width="19" height="14" rx="2.4"/><path fill="currentColor" d="m16 17.9 5.4 3.1-5.4 3.1z"/>'],
+  [/^(MP3|M4A|WAV)$/,'<path d="M14.6 26V15.4l9-1.9v10.6"/><circle cx="12.4" cy="26" r="2.2" fill="currentColor"/><circle cx="21.4" cy="24.1" r="2.2" fill="currentColor"/>'],
+  [/^(JPE?G|PNG|TIFF?|SVG|PSD|AI)$/,'<rect x="8.5" y="13.5" width="19" height="15" rx="2.4"/><circle cx="13.3" cy="18" r="1.5" fill="currentColor"/><path d="m9 26.4 5-4.4 3.4 2.9 4.3-4.6 5.4 5.4"/>'],
+  [/^(XLSX?|CSV)$/,'<rect x="8.5" y="13.5" width="19" height="15" rx="1.8"/><path d="M8.5 18.5h19M8.5 23.5h19M15 13.5v15"/>'],
+  [/^PPTX?$/,'<rect x="8.5" y="13.5" width="19" height="12" rx="1.8"/><path d="M18 25.5v3.5M14 29h8M13 21.8v-2.3M18 21.8v-4.8M23 21.8v-3.4"/>'],
+  [/^EPUB$/,'<path d="M18 15.4c-2.4-1.9-5.6-2.2-9-1.6v13c3.4-.6 6.6-.3 9 1.6 2.4-1.9 5.6-2.2 9-1.6v-13c-3.4-.6-6.6-.3-9 1.6zv13"/>'],
+  [/^(DWG|DXF|RVT|SKP|IFC|BLEND|OBJ|STL)$/,'<path d="m18 12.8 7.6 4.3v8.4L18 29.8l-7.6-4.3v-8.4zM10.6 17.2 18 21.4l7.4-4.2M18 21.4v8.2"/>'],
+  [/^(ISO|DMG|APK|IPA)$/,'<circle cx="18" cy="21" r="7.6"/><circle cx="18" cy="21" r="2"/>'],
+  [/^(DOCX?|TXT)$/,'<path d="M10 14h11M10 18.5h16M10 23h16M10 27.5h8"/>']];
 const icon=(f,n)=>{const e=ext(n);if(f.dataset.e===e)return;f.dataset.e=e;
-  const [,c,sign]=KINDS.find(k=>k[0].test(e))||[0,'#7a7a80',''];f.style.color=c;
+  const sign=(KINDS.find(k=>k[0].test(e))||[0,''])[1];
   f.innerHTML='<svg viewBox="0 0 36 44" aria-hidden="true"><path fill="#fff" stroke="rgba(0,0,0,.16)" stroke-width=".7" d="M5.5 1H24l10 10v28.5a3.5 3.5 0 0 1-3.5 3.5h-25A3.5 3.5 0 0 1 2 39.5v-35A3.5 3.5 0 0 1 5.5 1z"/>'+
-    '<path fill="#e9e9ee" stroke="rgba(0,0,0,.16)" stroke-width=".7" d="M24 1v7a3 3 0 0 0 3 3h7z"/>'+sign+'<text x="18" y="'+(sign?38.5:27)+'" fill="currentColor"></text></svg>';
+    '<path fill="#e9e9ee" stroke="rgba(0,0,0,.16)" stroke-width=".7" d="M24 1v7a3 3 0 0 0 3 3h7z"/>'+sign+'<text x="18" y="'+(sign?38.5:27)+'" fill="#6c6c70"></text></svg>';
   f.querySelector('text').textContent=e.slice(0,5)};
 const file=n=>{const f=D.createElement('div');f.className='f';icon(f,n);return f};
 function row(it){if(it.li)return it.li;
@@ -177,8 +181,8 @@ function paint(){if(closed)return;
       :!got&&!it.total?L('جارٍ الاتصال…','Connecting…')
       :amount+(it.ranges?'':' · '+L('الموقع لا يدعم الإكمال','This site can’t resume'));
     const b=q('.b'),k=done?(it.savedAt?'saved':'down'):on?'stop':'again',pct=it.total?Math.min(100,got/it.total*100):0;
-    if(b.dataset.k!==k){b.dataset.k=k;b.className='b'+(k==='down'?' sv':k==='saved'?' ok':'');
-      b.innerHTML=k==='down'?`<span>${L('حفظ','Save')}</span>`:k==='saved'?`<i>${TICK}</i>`:ICON[k];b.setAttribute('aria-label',done?L('حفظ','Save'):on?L('إيقاف','Stop'):L('متابعة','Resume'))}
+    if(b.dataset.k!==k){b.dataset.k=k;b.className='b'+(k==='saved'?' ok':'');
+      b.innerHTML=k==='down'?`<span>${L('حفظ','Save')}</span>`:k==='saved'?TICK:ICON[k];b.setAttribute('aria-label',done?L('حفظ','Save'):on?L('إيقاف','Stop'):L('متابعة','Resume'))}
     if(!done){b.classList.toggle('sp',it.state==='run'&&!got);if(got||!on)q('.pr').style.strokeDasharray=pct+' 100';else q('.pr').style.strokeDasharray=''}
     if(!done)q('.pr').style.opacity=pct||b.classList.contains('sp')?1:0;
     if(it.state==='run'){lead=it;speed=it.cut?0:it.speed}}
@@ -190,7 +194,7 @@ function paint(){if(closed)return;
   $('.c').textContent=queue?`${L('قيد التنزيل','Downloading')} ${queue}${speed>1024?` · ${size(speed)}/${L('ث','s')}`:''}`:ready?`${L('جاهز للحفظ','Ready to save')} ${ready}`:location.host;
   /* the big button: the link in the field, or all the page's files */
   const typed=!!link.value.trim();$('.go').hidden=!typed&&shown<2;$('.go').textContent=typed?L('تنزيل','Download'):L(`تنزيل الكل (${shown})`,`Download All (${shown})`);
-  const f=$('.fold');f.classList.toggle('ok',!queue&&!!ready);
+  const f=$('.fold');
   f.querySelector('.pr').style.strokeDasharray=(all?sum/all*100:!queue&&ready?100:0)+' 100';
   f.querySelector('.pr').style.opacity=all&&sum||!queue&&ready?1:0;
   f.querySelector('bdi').textContent=lead?lead.name:L('التنزيلات','Downloads');
