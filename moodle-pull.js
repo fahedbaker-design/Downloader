@@ -4,7 +4,7 @@
 (function(){
 'use strict';
 if(window.__gradePull){window.__gradePull.remove();}
-const VER='moodle-1.2.0';
+const VER='moodle-1.3.0';
 /* 1.2.0 (user 2026-12-27: «merge the two, one icon; Moodle's icon serves other sites too»): the one bookmark looks at the page.
    An exercise in Moodle = this card. Any other page, in Moodle or any site = the download manager (downloads.js). */
 if(!(window.M&&M.cfg&&M.cfg.wwwroot&&/\/mod\/assign\/view\.php/.test(location.pathname))){
@@ -90,6 +90,23 @@ function fit(){const v=window.visualViewport;if(!v)return;
 if(window.visualViewport){visualViewport.addEventListener('resize',fit);visualViewport.addEventListener('scroll',fit);fit()}
 const $=s=>R.querySelector(s),go=$('.go'),LI=[...R.querySelectorAll('li')];
 $('.x').onclick=()=>box.remove();
+/* the window moves when it is dragged by `grip` (user 2026-12-27: «I want to move it and see what is under it»).
+   The grip, with its buttons, always stays on the screen; a drag is not a press */
+function movable(el,grip){let x=0,y=0,from=null,moved=false;grip.style.touchAction='none';grip.style.webkitUserSelect=grip.style.userSelect='none';
+  const zoom=()=>{const k=window.visualViewport?visualViewport.scale:1;return k>.2&&k<5?k:1};
+  const put=(nx,ny)=>{const k=zoom(),b=box.getBoundingClientRect();el.style.translate=nx+'px '+ny+'px';
+    const g=grip.getBoundingClientRect();let dx=0,dy=0;
+    if(g.left<b.left)dx=b.left-g.left;else if(g.right>b.right)dx=b.right-g.right;
+    if(g.top<b.top)dy=b.top-g.top;else if(g.bottom>b.bottom)dy=b.bottom-g.bottom;
+    x=nx+dx*k;y=ny+dy*k;el.style.translate=x+'px '+y+'px'};
+  grip.addEventListener('pointerdown',e=>{moved=false;if(e.button||(grip!==el&&e.target.closest('button')))return;from={id:e.pointerId,px:e.clientX,py:e.clientY,x,y};grip.setPointerCapture(e.pointerId)});
+  grip.addEventListener('pointermove',e=>{if(!from||e.pointerId!==from.id)return;const k=zoom(),dx=(e.clientX-from.px)*k,dy=(e.clientY-from.py)*k;
+    if(!moved&&Math.hypot(dx,dy)<6)return;moved=true;put(from.x+dx,from.y+dy)});
+  for(const t of ['pointerup','pointercancel'])grip.addEventListener(t,()=>{from=null});
+  grip.addEventListener('click',e=>{if(moved){moved=false;e.stopImmediatePropagation();e.preventDefault()}},true);
+  return()=>{if((x||y)&&el.offsetParent!==null)put(x,y)}}
+const settle=movable($('.card'),$('.hd'));
+if(window.visualViewport)visualViewport.addEventListener('resize',settle);
 const CHECK='<svg viewBox="0 0 14 14"><path d="m3 7.5 2.6 2.6L11 4.5"/></svg>';
 /* a stage: wait (its number), run (spinner), ok (✓), warn (!), bad (✕) and a short detail */
 function stage(i,s,d){const li=LI[i];li.dataset.s=s;
