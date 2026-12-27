@@ -1,6 +1,6 @@
 # Moodle tools
 
-Version 1.4.1 · https://fbs-moodle.web.app
+Version 1.4.2 · https://fbs-moodle.web.app
 
 Safari bookmark tools that work inside a Moodle page with the teacher's own open session. Read-only towards Moodle. They serve every Studio app (Sketch, Check, Grade…).
 
