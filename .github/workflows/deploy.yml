@@ -23,3 +23,12 @@ jobs:
           projectId: studio-apps-305ad
           # push to main = live site
           channelId: live
+      # the address Fahed uses: https://fahedbaker.web.app/downloader/ (Studio-core tools/site.mjs, open, no lock).
+      # The site above stays for the scripts: old bookmarks load them from there
+      - name: Publish to fahedbaker.web.app
+        if: always()
+        run: |
+          curl -fsS --retry 3 "https://fbs-core.web.app/tools/site.mjs?t=$GITHUB_RUN_ID" -o "$RUNNER_TEMP/site.mjs"
+          node "$RUNNER_TEMP/site.mjs" Downloader .
+        env:
+          FIREBASE_SA: "${{ secrets.FIREBASE_SERVICE_ACCOUNT_STUDIO_APPS }}"
