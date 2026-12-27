@@ -6,7 +6,7 @@
 (function(){
 'use strict';
 if(window.__studioDownloads){window.__studioDownloads.close();}
-const VER='downloads-1.2.0';
+const VER='downloads-1.3.0';
 const D=document;
 /* the words follow the device's language, as Safari's own do */
 const AR=/^ar/i.test(navigator.language||''),L=(ar,en)=>AR?ar:en;
@@ -76,7 +76,8 @@ ul{list-style:none;margin:0 0 12px;padding:0;border-radius:14px;background:var(-
 li{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 14px;position:relative}
 li+li::before{content:"";position:absolute;top:0;inset-inline:66px 0;border-top:.5px solid var(--sep)}
 li[hidden]+li:not(li:not([hidden])~li)::before{display:none}
-.f{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:#fff;background:#8e8e93;font-size:11px;font-weight:700;letter-spacing:.02em;direction:ltr}
+.f{flex:none;width:36px;height:44px;margin:0 2px;filter:drop-shadow(0 .5px 1.2px rgba(0,0,0,.28))}
+.f svg{width:36px;height:44px;stroke-width:1.7}.f text{stroke:none;font:700 8px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;text-anchor:middle;direction:ltr}
 li .tx{flex:1;min-width:0}
 .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .d{font-size:15px;color:var(--ink2);font-variant-numeric:tabular-nums}.d:empty{display:none}li.bad .d{color:var(--red)}
@@ -134,10 +135,26 @@ const hint=t=>{$('.h').textContent=t||''};
 /* states: wait (in the queue), run, pause, stop (needs the person), done */
 let items=[],closed=false;
 const ext=n=>(n.match(/\.([a-z0-9]{1,5})$/i)||['',''])[1].toUpperCase();
-/* a tile in the colour of its kind, as in Apple's own lists */
-const KIND=[[/^(PDF)$/,'#ff3b30'],[/^(MP4|M4V|MOV|WEBM|MKV|AVI)$/,'#af52de'],[/^(MP3|M4A|WAV)$/,'#ff2d55'],[/^(EPUB|PPTX?|SKP)$/,'#ff9500'],[/^(JPE?G|PNG|TIFF?|SVG|PSD|AI|XLSX?|CSV)$/,'#34c759'],[/^(DOCX?|TXT|DWG|DXF|RVT|IFC)$/,'#007aff']];
-const tile=(f,n)=>{const e=ext(n);if(f.dataset.e===e)return;f.dataset.e=e;f.textContent=e.slice(0,4);f.style.background=(KIND.find(k=>k[0].test(e))||[])[1]||''};
-const file=n=>{const f=D.createElement('div');f.className='f';tile(f,n);return f};
+/* a file icon like the ones in Apple's Files (user 2026-12-27: «proper file icons, not coloured squares»): a white page with a folded
+   corner, the sign of its kind, and the extension under it. The page stays white in dark mode, as in Files */
+const KINDS=[
+  [/^PDF$/,'#e5352b','<path d="M10 14h9M10 18.5h16M10 23h16M10 27.5h11"/>'],
+  [/^(ZIP|RAR|7Z|TAR|GZ)$/,'#7a7a80','<path stroke-width="2.4" stroke-linecap="butt" d="M16.5 2v18" stroke-dasharray="2 2"/><path stroke-width="2.4" stroke-linecap="butt" d="M19 4v16" stroke-dasharray="2 2"/><rect x="14.7" y="20.5" width="6.4" height="8" rx="1.6"/><path d="M17.9 24.6v1.4"/>'],
+  [/^(MP4|M4V|MOV|WEBM|MKV|AVI)$/,'#8944ab','<rect x="8.5" y="14" width="19" height="14" rx="2.4"/><path fill="currentColor" d="m16 17.9 5.4 3.1-5.4 3.1z"/>'],
+  [/^(MP3|M4A|WAV)$/,'#e0264f','<path d="M14.6 26V15.4l9-1.9v10.6"/><circle cx="12.4" cy="26" r="2.2" fill="currentColor"/><circle cx="21.4" cy="24.1" r="2.2" fill="currentColor"/>'],
+  [/^(JPE?G|PNG|TIFF?|SVG|PSD|AI)$/,'#0a7ea4','<rect x="8.5" y="13.5" width="19" height="15" rx="2.4"/><circle cx="13.3" cy="18" r="1.5" fill="currentColor"/><path d="m9 26.4 5-4.4 3.4 2.9 4.3-4.6 5.4 5.4"/>'],
+  [/^(XLSX?|CSV)$/,'#1d8a45','<rect x="8.5" y="13.5" width="19" height="15" rx="1.8"/><path d="M8.5 18.5h19M8.5 23.5h19M15 13.5v15"/>'],
+  [/^PPTX?$/,'#d2570f','<rect x="8.5" y="13.5" width="19" height="12" rx="1.8"/><path d="M18 25.5v3.5M14 29h8M13 21.8v-2.3M18 21.8v-4.8M23 21.8v-3.4"/>'],
+  [/^EPUB$/,'#d97706','<path d="M18 15.4c-2.4-1.9-5.6-2.2-9-1.6v13c3.4-.6 6.6-.3 9 1.6 2.4-1.9 5.6-2.2 9-1.6v-13c-3.4-.6-6.6-.3-9 1.6zv13"/>'],
+  [/^(DWG|DXF|RVT|SKP|IFC|BLEND|OBJ|STL)$/,'#3d6fb4','<path d="m18 12.8 7.6 4.3v8.4L18 29.8l-7.6-4.3v-8.4zM10.6 17.2 18 21.4l7.4-4.2M18 21.4v8.2"/>'],
+  [/^(ISO|DMG|APK|IPA)$/,'#6b6b70','<circle cx="18" cy="21" r="7.6"/><circle cx="18" cy="21" r="2"/>'],
+  [/^(DOCX?|TXT)$/,'#1f6fd6','<path d="M10 14h11M10 18.5h16M10 23h16M10 27.5h8"/>']];
+const icon=(f,n)=>{const e=ext(n);if(f.dataset.e===e)return;f.dataset.e=e;
+  const [,c,sign]=KINDS.find(k=>k[0].test(e))||[0,'#7a7a80',''];f.style.color=c;
+  f.innerHTML='<svg viewBox="0 0 36 44" aria-hidden="true"><path fill="#fff" stroke="rgba(0,0,0,.16)" stroke-width=".7" d="M5.5 1H24l10 10v28.5a3.5 3.5 0 0 1-3.5 3.5h-25A3.5 3.5 0 0 1 2 39.5v-35A3.5 3.5 0 0 1 5.5 1z"/>'+
+    '<path fill="#e9e9ee" stroke="rgba(0,0,0,.16)" stroke-width=".7" d="M24 1v7a3 3 0 0 0 3 3h7z"/>'+sign+'<text x="18" y="'+(sign?38.5:27)+'" fill="currentColor"></text></svg>';
+  f.querySelector('text').textContent=e.slice(0,5)};
+const file=n=>{const f=D.createElement('div');f.className='f';icon(f,n);return f};
 function row(it){if(it.li)return it.li;
   const li=it.li=D.createElement('li');
   li.innerHTML='<div class="tx"><div class="n"><bdi></bdi></div><div class="d"></div></div><button class="b"></button>';
@@ -151,7 +168,7 @@ function paint(){if(closed)return;
   for(const it of items){const li=it.li,q=s=>li.querySelector(s),on=it.state==='run'||it.state==='wait',done=it.state==='done';
     const got=it.got+it.segs.reduce((a,g)=>a+(g.n||0),0),amount=it.total?`${size(got)} ${L('من','of')} ${size(it.total)}`:size(got);
     if(on&&it.total){sum+=got;all+=it.total}
-    li.classList.toggle('bad',it.state==='stop');q('bdi').textContent=it.name;tile(q('.f'),it.name);
+    li.classList.toggle('bad',it.state==='stop');q('bdi').textContent=it.name;icon(q('.f'),it.name);
     q('.d').textContent=done?size(it.got)+' · '+(it.savedAt?L('تم الحفظ','Saved'):L('جاهز','Ready'))
       :it.state==='stop'?it.note
       :it.state==='pause'?`${amount} · ${L('متوقف مؤقتًا','Paused')}`
