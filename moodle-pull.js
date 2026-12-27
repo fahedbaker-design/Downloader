@@ -4,7 +4,15 @@
 (function(){
 'use strict';
 if(window.__gradePull){window.__gradePull.remove();}
-const VER='moodle-1.1.0';
+const VER='moodle-1.2.0';
+/* 1.2.0 (user 2026-12-27: «merge the two, one icon; Moodle's icon serves other sites too»): the one bookmark looks at the page.
+   An exercise in Moodle = this card. Any other page, in Moodle or any site = the download manager (downloads.js). */
+if(!(window.M&&M.cfg&&M.cfg.wwwroot&&/\/mod\/assign\/view\.php/.test(location.pathname))){
+  const me=document.currentScript,s=document.createElement('script');
+  s.src=new URL('downloads.js?v='+Date.now(),me&&me.src||'https://fbs-moodle.web.app/').href;
+  s.onload=()=>s.remove();s.onerror=()=>alert('تعذّر فتح التنزيلات في هذا الموقع');
+  document.body.appendChild(s);return}
+if(window.__studioDownloads){window.__studioDownloads.close()}
 const D=document;
 /* sizes and file names isolated so «4.0 MB» and «name.zip» read the right way inside Arabic text */
 const kb=n=>'\u2066'+(n<1024?n+' B':n<1048576?(n/1024).toFixed(0)+' KB':(n/1048576).toFixed(1)+' MB')+'\u2069';
