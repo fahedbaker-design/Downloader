@@ -1,4 +1,5 @@
-/* Moodle tools · «التنزيلات». A small download manager for any page, loaded by a Safari bookmark, or by downloads.html on our own site.
+/* Moodle tools · «التنزيلات». A small download manager for any page, loaded by moodle-pull.js (the one Safari bookmark) on every page that is not a
+   Moodle exercise, or by index.html on our own site.
    Every part that arrives is kept on the device (IndexedDB of the site it runs on), so a cut connection, a closed page or a
    restarted iPad continues from the last byte instead of starting again. A big file comes in three sections at once. The site must answer byte ranges (HTTP 206) for that.
    It asks only for links the person picks, with their own open session. It does not read video players or get round protection. */
