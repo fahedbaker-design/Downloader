@@ -6,7 +6,7 @@
 (function(){
 'use strict';
 if(window.__studioDownloads){window.__studioDownloads.close();}
-const VER='downloads-1.1.0';
+const VER='downloads-1.2.0';
 const D=document;
 /* the words follow the device's language, as Safari's own do */
 const AR=/^ar/i.test(navigator.language||''),L=(ar,en)=>AR?ar:en;
@@ -42,57 +42,67 @@ async function parts(it){const all=await req((await db()).transaction('parts').o
   let at=0;for(const p of all){if(p.at!==at)return null;at+=p.blob.size}
   return at===it.got?all.map(p=>p.blob):null}
 
-/* ---------- the window: Safari's own Downloads list on the iPad (user 2026-12-27: «Safari's icons and design exactly, so I don't feel
-   I'm outside the app»): a popover under the toolbar, «Downloads» in the middle and «Clear» beside it, a row per file with its icon,
-   name, size, blue bar and one round button. A press outside folds it into a round toolbar button that shows the progress.
+/* ---------- the window (user 2026-12-27: «balance the new design and the original one, inspired by Apple's strong designs»):
+   the card of «سحب مودل» (bottom centre, title and line under it, grey inset group, 50 px blue button), with the App Store's round
+   progress button and capsules in its rows, and a black capsule like the Dynamic Island when it is folded.
    System font, sizes and colours; follows light and dark. In a shadow root, so the page's styles never mix in ---------- */
 const box=D.createElement('div');
 box.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:2147483647;pointer-events:none';
 const R=box.attachShadow({mode:'open'});
-const disc='<circle cx="12" cy="12" r="10.2"/>';
-const ICON={
-  stop:`<svg viewBox="0 0 24 24">${disc}<path d="m8.6 8.6 6.8 6.8M15.4 8.6l-6.8 6.8"/></svg>`,
-  again:`<svg viewBox="0 0 24 24">${disc}<path d="M16.3 12a4.3 4.3 0 1 1-1.5-3.3M15.2 6.3v2.7h-2.7"/></svg>`,
-  down:`<svg viewBox="0 0 24 24">${disc}<path d="M12 7v9.4M8.2 12.8l3.8 3.7 3.8-3.7"/></svg>`};
+/* the round button: the ring is the progress; inside, a square stops and an arrow goes on */
+const RING='<svg viewBox="0 0 32 32"><circle class="tr" cx="16" cy="16" r="13.5"/><circle class="pr" cx="16" cy="16" r="13.5" pathLength="100"/>';
+const ICON={stop:RING+'<rect class="sq" x="11.5" y="11.5" width="9" height="9" rx="2"/></svg>',
+  again:RING+'<path class="ar" d="M16 10.5v10.6M11.6 17l4.4 4.3 4.4-4.3"/></svg>'};
+const TICK='<svg viewBox="0 0 14 14"><path d="m3 7.5 2.6 2.6L11 4.5"/></svg>';
 R.innerHTML=`<style>
-:host{--bg:#fff;--edge:rgba(0,0,0,.08);--ink:#000;--ink2:rgba(60,60,67,.6);--sep:rgba(60,60,67,.18);--fill:#f2f2f7;--track:rgba(120,120,128,.24);--blue:#007aff;--red:#ff3b30}
-@media (prefers-color-scheme:dark){:host{--bg:#1c1c1e;--edge:rgba(255,255,255,.1);--ink:#fff;--ink2:rgba(235,235,245,.6);--sep:rgba(84,84,88,.6);--fill:#2c2c2e;--track:rgba(120,120,128,.36);--blue:#0a84ff;--red:#ff453a}}
+:host{--bg:#fff;--edge:rgba(0,0,0,.08);--ink:#000;--ink2:rgba(60,60,67,.6);--sep:rgba(60,60,67,.18);--fill:#f2f2f7;--track:rgba(120,120,128,.24);--cap:rgba(120,120,128,.16);--blue:#007aff;--green:#34c759;--red:#ff3b30}
+@media (prefers-color-scheme:dark){:host{--bg:#1c1c1e;--edge:rgba(255,255,255,.1);--ink:#fff;--ink2:rgba(235,235,245,.6);--sep:rgba(84,84,88,.6);--fill:#2c2c2e;--track:rgba(120,120,128,.36);--cap:rgba(120,120,128,.32);--blue:#0a84ff;--green:#30d158;--red:#ff453a}}
 *{box-sizing:border-box}[hidden]{display:none!important}
-.w{position:absolute;top:0;left:0;right:0;padding:12px 12px 0;transform-origin:50% 0;display:flex;justify-content:flex-end;
+.w{position:absolute;left:0;right:0;bottom:0;padding:0 16px max(20px,env(safe-area-inset-bottom));transform-origin:50% 100%;display:flex;justify-content:center;
   color:var(--ink);font:17px/1.3 -apple-system,BlinkMacSystemFont,system-ui,"SF Pro Text","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;text-align:start}
-.card{pointer-events:auto;width:min(375px,100%);display:flex;flex-direction:column;border-radius:26px;overflow:hidden;background:var(--bg);border:.5px solid var(--edge);box-shadow:0 10px 36px rgba(0,0,0,.2)}
+.card{pointer-events:auto;width:min(480px,100%);display:flex;flex-direction:column;border-radius:24px;overflow:hidden;background:var(--bg);border:.5px solid var(--edge);box-shadow:0 10px 36px rgba(0,0,0,.2);transform-origin:50% 100%;animation:in .34s cubic-bezier(.2,.9,.3,1)}
+@keyframes in{from{opacity:0;transform:translateY(24px) scale(.94)}}
 button{flex:none;border:0;padding:0;background:none;color:var(--blue);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
-svg{display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.hd{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:52px;padding:0 18px;border-bottom:.5px solid var(--sep)}
-.hd .t{grid-column:2;font-weight:600}.hd .clear{justify-self:end;height:44px}.hd .clear:disabled{color:var(--ink2);cursor:default}
-.sc{overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-ul{list-style:none;margin:0;padding:0}
-li{display:flex;align-items:center;gap:12px;min-height:64px;padding:9px 18px;position:relative}
-li+li::before{content:"";position:absolute;top:0;inset-inline:64px 0;border-top:.5px solid var(--sep)}
-.f{flex:none;width:34px;height:42px;position:relative;color:var(--ink2)}
-.f svg{width:34px;height:42px;stroke-width:1.2}
-.f span{position:absolute;inset:auto 0 7px;text-align:center;font-size:9px;font-weight:600;line-height:1;direction:ltr}
+button:active{opacity:.6}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.hd{flex:none;display:flex;align-items:center;gap:12px;padding:20px 14px 12px;padding-inline:20px 14px;position:relative;cursor:grab}
+.hd::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:var(--track)}
+.hd .tx{flex:1;min-width:0}.t{font-weight:600}
+.c{font-size:15px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.x{width:30px;height:30px;border-radius:50%;background:var(--track);color:var(--ink2);display:grid;place-items:center}.x svg{width:12px;height:12px}
+.sc{overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 16px}
+.g{display:flex;justify-content:space-between;align-items:center;min-height:32px;padding:0 14px;font-size:13px;color:var(--ink2)}.g button{font-size:15px;height:32px}
+ul{list-style:none;margin:0 0 12px;padding:0;border-radius:14px;background:var(--fill)}ul:empty{display:none}
+li{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 14px;position:relative}
+li+li::before{content:"";position:absolute;top:0;inset-inline:66px 0;border-top:.5px solid var(--sep)}
+li[hidden]+li:not(li:not([hidden])~li)::before{display:none}
+.f{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:#fff;background:#8e8e93;font-size:11px;font-weight:700;letter-spacing:.02em;direction:ltr}
 li .tx{flex:1;min-width:0}
 .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.d{font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}li.bad .d{color:var(--red)}
-.bar{height:4px;border-radius:2px;background:var(--track);margin:5px 0;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--blue);border-radius:2px;transition:width .2s}
-.b{width:44px;height:44px;margin-inline-end:-10px;display:grid;place-items:center}.b svg{width:26px;height:26px}
-.b.x{color:var(--ink2)}
-.g{font-size:13px;color:var(--ink2);padding:14px 18px 4px;border-top:.5px solid var(--sep)}ul:empty+.g{border-top:0}
-.links li{min-height:52px}
-.none{color:var(--ink2);text-align:center;padding:26px 18px}
-.ad{flex:none;padding:10px 14px 14px;border-top:.5px solid var(--sep)}
-.url{width:100%;height:40px;border:0;border-radius:20px;padding:0 16px;background:var(--fill);color:var(--ink);font:inherit;outline:none;text-align:center;-webkit-appearance:none}
-.url:placeholder-shown{direction:${AR?'rtl':'ltr'}}
-.h{font-size:13px;color:var(--red);text-align:center;margin:8px 0 0}.h:empty{display:none}
-.fold{pointer-events:auto;position:relative;width:44px;height:44px;border-radius:50%;background:var(--bg);border:.5px solid var(--edge);box-shadow:0 4px 16px rgba(0,0,0,.18);display:grid;place-items:center}
-.fold svg{width:26px;height:26px}.fold .bar{position:absolute;bottom:5px;left:13px;right:13px;height:3px;margin:0}
+.d{font-size:15px;color:var(--ink2);font-variant-numeric:tabular-nums}.d:empty{display:none}li.bad .d{color:var(--red)}
+.b{min-width:44px;height:44px;margin:-6px 0;display:grid;place-items:center}
+.b svg{width:32px;height:32px}.b .tr{stroke:var(--track);stroke-width:3}.b .pr{stroke-width:3;stroke-dasharray:0 100;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dasharray .3s}
+.b .sq{fill:currentColor;stroke:none}.b .ar{stroke-width:2.2}
+.b.sp svg{animation:sp 1s linear infinite}.b.sp .pr{stroke-dasharray:24 100}@keyframes sp{to{transform:rotate(360deg)}}
+.b span{height:32px;padding:0 16px;border-radius:16px;display:grid;place-items:center;font-size:15px;font-weight:600;background:var(--cap);color:var(--blue)}
+.b.sv span{background:var(--blue);color:#fff}
+.b.ok i{width:26px;height:26px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center}.b.ok svg{width:15px;height:15px;stroke-width:3}
+.ft{flex:none;padding:4px 16px 16px}
+.url{width:100%;height:50px;border:0;border-radius:14px;padding:0 16px;background:var(--fill);color:var(--ink);font:inherit;outline:none;-webkit-appearance:none}
+.url:focus{box-shadow:0 0 0 2px var(--blue)}
+.url:placeholder-shown{direction:${AR?'rtl':'ltr'}}.url::placeholder{color:var(--ink2);opacity:1}
+.go{width:100%;height:50px;border-radius:14px;background:var(--blue);color:#fff;font-weight:600;margin-top:10px}
+.h{font-size:13px;color:var(--red);text-align:center;margin:10px 0 0}.h:empty{display:none}
+.fold{pointer-events:auto;display:flex;align-items:center;gap:10px;height:52px;max-width:min(320px,100%);padding:0 18px;padding-inline:10px 18px;border-radius:26px;background:#000;color:#fff;border:.5px solid rgba(255,255,255,.16);box-shadow:0 8px 28px rgba(0,0,0,.3);animation:in .34s cubic-bezier(.2,.9,.3,1)}
+.fold svg{flex:none;width:32px;height:32px;color:#0a84ff}.fold .tr{stroke:rgba(255,255,255,.22);stroke-width:3}.fold .pr{stroke-width:3;stroke-dasharray:0 100;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dasharray .3s}
+.fold.ok svg{color:#30d158}
+.fold bdi{min-width:0;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fold b{font-size:15px;font-weight:600;color:#0a84ff;font-variant-numeric:tabular-nums}.fold.ok b{color:#30d158}.fold b:empty{display:none}
+@media (prefers-reduced-motion:reduce){.card,.fold{animation:none}}
 </style><div class="w" dir="${AR?'rtl':'ltr'}"><div class="card" role="dialog" aria-label="${L('التنزيلات','Downloads')}">
-<div class="hd"><div class="t">${L('التنزيلات','Downloads')}</div><button class="clear">${L('مسح','Clear')}</button></div>
-<div class="sc"><ul class="items"></ul><div class="g" hidden>${L('ملفات في هذه الصفحة','Files on This Page')}</div><ul class="links"></ul><div class="none" hidden>${L('لا توجد تنزيلات','No Downloads')}</div></div>
-<div class="ad"><input class="url" dir="auto" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${L('الصق رابط الملف','Paste a file link')}" aria-label="${L('رابط الملف','File link')}"><p class="h" role="status"></p></div></div>
-<button class="fold" hidden aria-label="${L('التنزيلات','Downloads')}">${ICON.down}<span class="bar"><i></i></span></button></div>`;
+<div class="hd"><div class="tx"><div class="t">${L('التنزيلات','Downloads')}</div><div class="c"></div></div><button class="x" aria-label="${L('طي','Minimize')}"><svg viewBox="0 0 12 12"><path d="m1.5 4 4.5 4.5L10.5 4"/></svg></button></div>
+<div class="sc"><ul class="items"></ul><div class="g lk" hidden>${L('ملفات في هذه الصفحة','Files on This Page')}</div><ul class="links"></ul></div>
+<div class="ft"><input class="url" dir="auto" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${L('الصق رابط الملف','Paste a file link')}" aria-label="${L('رابط الملف','File link')}"><button class="go" hidden></button><p class="h" role="status"></p><div class="g" style="justify-content:center;margin:6px 0 -10px" hidden><button class="clear">${L('مسح القائمة','Clear List')}</button></div></div></div>
+<button class="fold" hidden>${ICON.again}<bdi></bdi><b></b></button></div>`;
 D.body.appendChild(box);
 const $=s=>R.querySelector(s),link=$('.url');
 /* one size on the screen whatever Safari's zoom is (see moodle-pull.js 4.78.2) */
@@ -100,49 +110,79 @@ const V=window.visualViewport;
 function fit(){let k=V.scale;if(!(k>.2&&k<5))k=1;
   Object.assign(box.style,{left:V.offsetLeft+'px',top:V.offsetTop+'px',width:V.width+'px',height:V.height+'px'});
   const w=$('.w');w.style.transform=Math.abs(k-1)<.02?'':`scale(${1/k})`;w.style.width=(V.width*k)+'px';w.style.left=(V.width-V.width*k)/2+'px';w.style.right='auto';
-  $('.card').style.maxHeight=Math.min(560,V.height*k-24)+'px'}
+  $('.card').style.maxHeight=Math.min(620,V.height*k*.72)+'px'}
 if(V){V.addEventListener('resize',fit);V.addEventListener('scroll',fit);fit()}
+/* the window moves when it is dragged by `grip` (user 2026-12-27: «I want to move it and see what is under it»).
+   The grip, with its buttons, always stays on the screen; a drag is not a press */
+function movable(el,grip){let x=0,y=0,from=null,moved=false;grip.style.touchAction='none';grip.style.webkitUserSelect=grip.style.userSelect='none';
+  const zoom=()=>{const k=window.visualViewport?visualViewport.scale:1;return k>.2&&k<5?k:1};
+  const put=(nx,ny)=>{const k=zoom(),b=box.getBoundingClientRect();el.style.translate=nx+'px '+ny+'px';
+    const g=grip.getBoundingClientRect();let dx=0,dy=0;
+    if(g.left<b.left)dx=b.left-g.left;else if(g.right>b.right)dx=b.right-g.right;
+    if(g.top<b.top)dy=b.top-g.top;else if(g.bottom>b.bottom)dy=b.bottom-g.bottom;
+    x=nx+dx*k;y=ny+dy*k;el.style.translate=x+'px '+y+'px'};
+  grip.addEventListener('pointerdown',e=>{moved=false;if(e.button||(grip!==el&&e.target.closest('button')))return;from={id:e.pointerId,px:e.clientX,py:e.clientY,x,y};grip.setPointerCapture(e.pointerId)});
+  grip.addEventListener('pointermove',e=>{if(!from||e.pointerId!==from.id)return;const k=zoom(),dx=(e.clientX-from.px)*k,dy=(e.clientY-from.py)*k;
+    if(!moved&&Math.hypot(dx,dy)<6)return;moved=true;put(from.x+dx,from.y+dy)});
+  for(const t of ['pointerup','pointercancel'])grip.addEventListener(t,()=>{from=null});
+  grip.addEventListener('click',e=>{if(moved){moved=false;e.stopImmediatePropagation();e.preventDefault()}},true);
+  return()=>{if((x||y)&&el.offsetParent!==null)put(x,y)}}
+const settle=[movable($('.card'),$('.hd')),movable($('.fold'),$('.fold'))],resettle=()=>settle.forEach(f=>f());
+if(V)V.addEventListener('resize',resettle);
 const hint=t=>{$('.h').textContent=t||''};
 
 /* states: wait (in the queue), run, pause, stop (needs the person), done */
 let items=[],closed=false;
 const ext=n=>(n.match(/\.([a-z0-9]{1,5})$/i)||['',''])[1].toUpperCase();
-const file=n=>{const f=D.createElement('div');f.className='f';
-  f.innerHTML='<svg viewBox="0 0 34 42"><path d="M6.5 1.5h15L30 10v28a2.5 2.5 0 0 1-2.5 2.5h-21A2.5 2.5 0 0 1 4 38V4a2.5 2.5 0 0 1 2.5-2.5zM21 1.7V8a2.5 2.5 0 0 0 2.5 2.5h6.3"/></svg><span></span>';
-  f.lastChild.textContent=ext(n);return f};
+/* a tile in the colour of its kind, as in Apple's own lists */
+const KIND=[[/^(PDF)$/,'#ff3b30'],[/^(MP4|M4V|MOV|WEBM|MKV|AVI)$/,'#af52de'],[/^(MP3|M4A|WAV)$/,'#ff2d55'],[/^(EPUB|PPTX?|SKP)$/,'#ff9500'],[/^(JPE?G|PNG|TIFF?|SVG|PSD|AI|XLSX?|CSV)$/,'#34c759'],[/^(DOCX?|TXT|DWG|DXF|RVT|IFC)$/,'#007aff']];
+const tile=(f,n)=>{const e=ext(n);if(f.dataset.e===e)return;f.dataset.e=e;f.textContent=e.slice(0,4);f.style.background=(KIND.find(k=>k[0].test(e))||[])[1]||''};
+const file=n=>{const f=D.createElement('div');f.className='f';tile(f,n);return f};
 function row(it){if(it.li)return it.li;
   const li=it.li=D.createElement('li');
-  li.innerHTML='<div class="tx"><div class="n"><bdi></bdi></div><div class="bar"><i></i></div><div class="d"></div></div><button class="b"></button>';
+  li.innerHTML='<div class="tx"><div class="n"><bdi></bdi></div><div class="d"></div></div><button class="b"></button>';
   li.prepend(file(it.name));
   li.querySelector('.b').onclick=()=>{if(it.state==='done')save(it);else if(it.state==='run'||it.state==='wait')pause(it);else resume(it)};
   return li}
 function paint(){if(closed)return;
   const ul=$('.items'),rows=items.map(row);
   if(rows.length!==ul.children.length||rows.some((r,i)=>r!==ul.children[i]))ul.replaceChildren(...rows);
-  let sum=0,all=0;
+  let sum=0,all=0,lead=null,speed=0;
   for(const it of items){const li=it.li,q=s=>li.querySelector(s),on=it.state==='run'||it.state==='wait',done=it.state==='done';
     const got=it.got+it.segs.reduce((a,g)=>a+(g.n||0),0),amount=it.total?`${size(got)} ${L('من','of')} ${size(it.total)}`:size(got);
     if(on&&it.total){sum+=got;all+=it.total}
-    li.classList.toggle('bad',it.state==='stop');q('bdi').textContent=it.name;q('.f span').textContent=ext(it.name);
-    q('.d').textContent=done?size(it.got)+' · '+(it.savedAt?L('تم الحفظ','Saved'):L('اضغط السهم للحفظ','Tap the arrow to save'))
+    li.classList.toggle('bad',it.state==='stop');q('bdi').textContent=it.name;tile(q('.f'),it.name);
+    q('.d').textContent=done?size(it.got)+' · '+(it.savedAt?L('تم الحفظ','Saved'):L('جاهز','Ready'))
       :it.state==='stop'?it.note
       :it.state==='pause'?`${amount} · ${L('متوقف مؤقتًا','Paused')}`
       :it.state==='wait'?[got?amount:'',L('في الانتظار','Waiting')].filter(Boolean).join(' · ')
       :it.cut?`${amount} · ${it.cut}`
       :!got&&!it.total?L('جارٍ الاتصال…','Connecting…')
-      :amount+(it.speed>1024?` (${size(it.speed)}/${L('ث','s')})`:'')+(it.ranges?'':' · '+L('الموقع لا يدعم الإكمال','This site can’t resume'));
-    q('.bar').hidden=done||!it.total;q('.bar i').style.width=(it.total?Math.min(100,got/it.total*100):0)+'%';
-    const b=q('.b'),k=done?'down':on?'stop':'again';
-    if(b.dataset.k!==k){b.dataset.k=k;b.innerHTML=ICON[k];b.classList.toggle('x',k==='stop');b.setAttribute('aria-label',done?L('حفظ','Save'):on?L('إيقاف','Stop'):L('متابعة','Resume'))}}
+      :amount+(it.ranges?'':' · '+L('الموقع لا يدعم الإكمال','This site can’t resume'));
+    const b=q('.b'),k=done?(it.savedAt?'saved':'down'):on?'stop':'again',pct=it.total?Math.min(100,got/it.total*100):0;
+    if(b.dataset.k!==k){b.dataset.k=k;b.className='b'+(k==='down'?' sv':k==='saved'?' ok':'');
+      b.innerHTML=k==='down'?`<span>${L('حفظ','Save')}</span>`:k==='saved'?`<i>${TICK}</i>`:ICON[k];b.setAttribute('aria-label',done?L('حفظ','Save'):on?L('إيقاف','Stop'):L('متابعة','Resume'))}
+    if(!done){b.classList.toggle('sp',it.state==='run'&&!got);if(got||!on)q('.pr').style.strokeDasharray=pct+' 100';else q('.pr').style.strokeDasharray=''}
+    if(!done)q('.pr').style.opacity=pct||b.classList.contains('sp')?1:0;
+    if(it.state==='run'){lead=it;speed=it.cut?0:it.speed}}
   /* a file already in the list above is not shown twice */
   let shown=0;for(const li of $('.links').children){li.hidden=items.some(o=>o.url===li.url);if(!li.hidden)shown++}
-  $('.g').hidden=!shown;
-  $('.clear').disabled=!items.some(o=>o.state!=='run'&&o.state!=='wait');
-  $('.none').hidden=!!items.length||!!shown;
-  $('.fold .bar').hidden=!all;$('.fold i').style.width=(all?sum/all*100:0)+'%'}
+  $('.lk').hidden=!shown;
+  $('.clear').parentNode.hidden=!items.some(o=>o.state!=='run'&&o.state!=='wait');
+  const queue=items.filter(o=>o.state==='run'||o.state==='wait').length,ready=items.filter(o=>o.state==='done'&&!o.savedAt).length;
+  $('.c').textContent=queue?`${L('قيد التنزيل','Downloading')} ${queue}${speed>1024?` · ${size(speed)}/${L('ث','s')}`:''}`:ready?`${L('جاهز للحفظ','Ready to save')} ${ready}`:location.host;
+  /* the big button: the link in the field, or all the page's files */
+  const typed=!!link.value.trim();$('.go').hidden=!typed&&shown<2;$('.go').textContent=typed?L('تنزيل','Download'):L(`تنزيل الكل (${shown})`,`Download All (${shown})`);
+  const f=$('.fold');f.classList.toggle('ok',!queue&&!!ready);
+  f.querySelector('.pr').style.strokeDasharray=(all?sum/all*100:!queue&&ready?100:0)+' 100';
+  f.querySelector('.pr').style.opacity=all&&sum||!queue&&ready?1:0;
+  f.querySelector('bdi').textContent=lead?lead.name:L('التنزيلات','Downloads');
+  f.querySelector('b').textContent=all?Math.floor(sum/all*100)+'%':ready?String(ready):''}
 /* a press outside folds it. It stays on the page even when empty, so the next download still comes here and not to Safari */
-function open(on){$('.card').hidden=!on;$('.fold').hidden=on}
+function open(on){$('.card').hidden=!on;$('.fold').hidden=on;resettle()}
 $('.fold').onclick=()=>open(true);
+$('.x').onclick=()=>open(false);
+$('.go').onclick=()=>{if(link.value.trim())start();else[...$('.links').children].filter(li=>!li.hidden).forEach(li=>add(li.url))};
 
 /* ---------- one download ---------- */
 const stopError=note=>Object.assign(new Error(note),{stop:true});
@@ -297,8 +337,9 @@ function start(){const text=link.value.trim();let u;if(!text)return;
   try{u=new URL(text)}catch(_){hint(bad);return}
   if(!/^https?:$/.test(u.protocol)){hint(bad);return}
   if(u.protocol==='http:'&&location.protocol==='https:'){hint(L('Safari يمنع روابط http داخل صفحة https','Safari blocks http links inside an https page'));return}
-  link.value='';link.blur();u.hash='';add(u.href)}
+  link.value='';link.blur();u.hash='';add(u.href);paint()}
 link.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();start()}};
+link.oninput=()=>{hint('');paint()};
 /* a pasted link starts by itself: no keyboard needed on the iPad */
 link.onpaste=()=>setTimeout(()=>{if(/^https?:\/\/\S+$/.test(link.value.trim()))start()});
 const FILE=/\.(pdf|epub|zip|rar|7z|tar|gz|docx?|pptx?|xlsx?|csv|txt|mp3|m4a|wav|mp4|m4v|mov|webm|mkv|avi|jpe?g|png|tiff?|psd|ai|svg|dwg|dxf|rvt|skp|ifc|blend|obj|stl|iso|dmg|apk|ipa)$/i;
@@ -308,7 +349,7 @@ function links(){const seen=new Set(),out=[];
     u.hash='';if(seen.has(u.href))continue;seen.add(u.href);out.push(u.href);if(out.length===100)break}
   $('.links').replaceChildren(...out.map(h=>{const li=D.createElement('li'),n=nameOf(null,h);
     li.url=h;
-    li.innerHTML='<div class="tx"><div class="n"><bdi></bdi></div></div><button class="b">'+ICON.down+'</button>';li.prepend(file(n));
+    li.innerHTML='<div class="tx"><div class="n"><bdi></bdi></div></div><button class="b"><span>'+L('تنزيل','Get')+'</span></button>';li.prepend(file(n));
     li.querySelector('bdi').textContent=n;const b=li.querySelector('.b');b.setAttribute('aria-label',L('تنزيل','Download'));
     b.onclick=()=>{add(h);$('.sc').scrollTop=0};return li}))}
 /* while the window is open or folded, a press on the page's own download link comes here instead of Safari's download window
@@ -343,7 +384,7 @@ addEventListener('click',onPress);
 const back=()=>{if(D.hidden)return;awake();items.forEach(wake);work()};
 D.addEventListener('visibilitychange',back);
 function close(){closed=true;items.forEach(halt);D.removeEventListener('visibilitychange',back);removeEventListener('click',onPress);removeEventListener('click',first,true);
-  if(V){V.removeEventListener('resize',fit);V.removeEventListener('scroll',fit)}
+  if(V){V.removeEventListener('resize',fit);V.removeEventListener('scroll',fit);V.removeEventListener('resize',resettle)}
   box.remove();delete window.__studioDownloads}
 window.__studioDownloads={close,VER};
 
