@@ -1,6 +1,6 @@
 # Moodle tools
 
-Version 1.6.0 · https://fahedbaker.web.app/downloader/
+Version 1.7.0 · https://fahedbaker.web.app/downloader/
 
 Safari bookmark tools that work inside a Moodle page with the teacher's own open session. Read-only towards Moodle. They serve every Studio app (Sketch, Check, Grade…).
 
