@@ -6,7 +6,7 @@
 (function(){
 'use strict';
 if(window.__studioDownloads){window.__studioDownloads.close();}
-const VER='downloads-1.7.0';
+const VER='downloads-1.7.1';
 const D=document;
 /* the words follow the device's language, as Safari's own do */
 const AR=/^ar/i.test(navigator.language||''),L=(ar,en)=>AR?ar:en;
@@ -16,7 +16,7 @@ const SPLIT=8*1048576;     /* a section is halved for a free connection only whe
 const STALL=30000;         /* no byte for this long = the connection is dead, ask again */
 const WAITS=[1,2,5,10,30]; /* seconds between tries */
 const KEEP_SAVED=864e5;    /* a saved file's parts are removed one day later, in case the save itself failed */
-const size=n=>'\u2066'+(n<1024?n+' B':n<1048576?(n/1024).toFixed(0)+' KB':n<1073741824?(n/1048576).toFixed(1)+' MB':(n/1073741824).toFixed(2)+' GB')+'\u2069';
+const size=n=>'\u2066'+(n<1024?n+' B':n<1048576?(n/1024).toFixed(0)+' KB':n<1073741824?(n/1048576).toFixed(2)+' MB':(n/1073741824).toFixed(2)+' GB')+'\u2069';
 
 /* the counter of a file on its way moves every 10 KB (user 2026-12-27): two decimals of a MB, also above 1 GB */
 const STEP=10240,count=n=>n<1048576?size(n):'\u2066'+(n/1048576).toFixed(2)+' MB\u2069';
@@ -194,12 +194,13 @@ function row(it){if(it.li)return it.li;
   li.prepend(file(it.name));
   li.querySelector('.b').onclick=()=>{if(it.state==='done')save(it);else if(it.state==='run'||it.state==='wait')pause(it);else resume(it)};
   return li}
+const arrived=it=>it.got+it.segs.reduce((a,g)=>a+(g.n||0),0);
 function paint(){if(closed)return;
   const ul=$('.items'),rows=items.map(row);
   if(rows.length!==ul.children.length||rows.some((r,i)=>r!==ul.children[i]))ul.replaceChildren(...rows);
   let sum=0,all=0,lead=null,speed=0;
   for(const it of items){const li=it.li,q=s=>li.querySelector(s),on=it.state==='run'||it.state==='wait',done=it.state==='done';
-    const got=it.got+it.segs.reduce((a,g)=>a+(g.n||0),0),amount=it.total?`${count(got)} ${L('من','of')} ${size(it.total)}`:count(got);
+    const got=arrived(it),seen=it.state==='run'&&!it.cut&&it.shown<got?it.shown:got,amount=it.total?`${count(seen)} ${L('من','of')} ${size(it.total)}`:count(seen);
     if(on&&it.total){sum+=got;all+=it.total}
     li.classList.toggle('bad',it.state==='stop');q('bdi').textContent=it.name;icon(q('.f'),it.name);
     q('.d').textContent=done?size(it.got)+' · '+(it.savedAt?L('تم الحفظ','Saved'):L('جاهز','Ready'))
@@ -228,9 +229,17 @@ function paint(){if(closed)return;
   f.querySelector('.pr').style.opacity=all&&sum||!queue&&ready?1:0;
   f.querySelector('bdi').textContent=lead?lead.name:L('التنزيلات','Downloads');
   f.querySelector('b').textContent=all?Math.floor(sum/all*100)+'%':ready?String(ready):''}
-/* called for every piece that arrives: paints when the file passed another 10 KB, once per screen frame at most */
-let due=0;
-const beat=(it,n)=>{it.fed=(it.fed||0)+n;if(it.fed<STEP||due)return;it.fed%=STEP;due=requestAnimationFrame(()=>{due=0;paint()})};
+/* Safari hands the data over in large batches, so the counter jumped by 0.1 MB and more (user 2026-12-28: «I want to see every 1% of a MB»).
+   `shown` runs after what arrived at the download's own speed, frame by frame, and never passes it */
+let due=0,at=0;
+const beat=()=>{if(!due){at=performance.now();due=requestAnimationFrame(step)}};
+function step(now){due=0;const it=items.find(o=>o.state==='run');if(closed||!it)return;
+  const got=arrived(it),dt=Math.min(100,Math.max(0,now-at))/1000;at=now;
+  if(!(it.shown<=got))it.shown=got;
+  const before=Math.floor(it.shown/STEP);
+  it.shown=Math.min(got,it.shown+Math.max(it.speed||0,(got-it.shown)/.8,STEP)*dt);
+  if(Math.floor(it.shown/STEP)!==before||it.shown===got)paint();
+  if(it.shown<got)due=requestAnimationFrame(step)}
 /* a press outside folds it. It stays on the page even when empty, so the next download still comes here and not to Safari */
 function open(on){$('.card').hidden=!on;$('.fold').hidden=on;resettle()}
 $('.fold').onclick=()=>open(true);
@@ -302,7 +311,7 @@ async function pull(it,g,ready){
     const rd=res.body.getReader();
     for(;;){alive();const{done,value}=await rd.read();if(done)break;
       const room=left(g),v=value.length>room?value.subarray(0,room):value;
-      buf.push(v);g.n+=v.length;beat(it,v.length);
+      buf.push(v);g.n+=v.length;beat();
       if(g.n>=PART)await flush();
       if(!left(g))break}   /* its end, or the start of the section that was split from it */
     await flush();
@@ -345,8 +354,8 @@ function share(it){return new Promise((ok,no)=>{
 const sound=it=>{const a=[...it.segs].sort((x,y)=>x.from-y.from);let at=0,sum=0;
   for(const g of a){if(g.from!==at||g.to&&g.got>g.to-g.from)return false;at=g.to;sum+=g.got}
   return sum===it.got&&(at===it.total||a.length===1&&!at)};
-async function run(it){Object.assign(it,{state:'run',speed:0,cut:'',ctls:new Set(),naps:new Set()});paint();
-  const now=()=>it.got+it.segs.reduce((a,g)=>a+(g.n||0),0);
+async function run(it){Object.assign(it,{state:'run',speed:0,cut:'',shown:it.got,ctls:new Set(),naps:new Set()});paint();
+  const now=()=>arrived(it);
   let b0=now(),t0=Date.now();
   const tick=setInterval(()=>{const b=now(),t=Date.now(),v=Math.max(0,b-b0)/(t-t0)*1000;it.speed=it.speed?it.speed*.6+v*.4:v;b0=b;t0=t;if(it.state==='run')paint()},700);
   let again=0;
