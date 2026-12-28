@@ -4,7 +4,7 @@
 (function(){
 'use strict';
 if(window.__gradePull){window.__gradePull.remove();}
-const VER='moodle-1.4.0';
+const VER='moodle-1.5.0';
 /* 1.2.0 (user 2026-12-27: «merge the two, one icon; Moodle's icon serves other sites too»): the one bookmark looks at the page.
    An exercise in Moodle = this card. Any other page, in Moodle or any site = the download manager (downloads.js). */
 if(!(window.M&&M.cfg&&M.cfg.wwwroot&&/\/mod\/assign\/view\.php/.test(location.pathname))){
@@ -15,7 +15,7 @@ if(!(window.M&&M.cfg&&M.cfg.wwwroot&&/\/mod\/assign\/view\.php/.test(location.pa
 if(window.__studioDownloads){window.__studioDownloads.close()}
 const D=document;
 /* sizes and file names isolated so «4.0 MB» and «name.zip» read the right way inside Arabic text */
-const kb=n=>'\u2066'+(n<1024?n+' B':n<1048576?(n/1024).toFixed(0)+' KB':(n/1048576).toFixed(1)+' MB')+'\u2069';
+const kb=n=>'\u2066'+(n<1024?n+' B':n<1048576?(n/1024).toFixed(0)+' KB':(n/1048576).toFixed(2)+' MB')+'\u2069';
 
 /* ---------- panel (4.78.0, user 2026-12-16: «4.77.0 is too small on the iPad: something inspired by Safari on the iPad,
    with the important details and each stage's completion») ----------
@@ -246,22 +246,22 @@ go.onclick=async()=>{
   go.disabled=true;hint('');
   const failed=[],used=new Set(),list=[];
   for(const st of withFiles)for(const f of st.files)list.push({s:st,f});
-  const got=new Array(list.length).fill(null),live=new Map();let doneN=0,bytes=0,next=0;
+  const got=new Array(list.length).fill(null),live=new Map(),came=new Map();let doneN=0,bytes=0,next=0;
   /* the bar: finished files, plus the share of the files on the way (by their size when Moodle sends it) */
-  const show=()=>{let part=0;for(const v of live.values())part+=v;
-    stage(2,'run',`${doneN} من ${nFiles} · ${kb(bytes)}`);prog(2,(doneN+part)/nFiles)};
+  const show=()=>{let part=0,on=0;for(const v of live.values())part+=v;for(const v of came.values())on+=v;
+    stage(2,'run',`${doneN} من ${nFiles} · ${kb(bytes+on)}`);prog(2,(doneN+part)/nFiles)};
   stage(2,'run','جارٍ الاتصال بمودل…');stage(3,'wait','');prog(2,.01);prog(3,null);
   try{
     /* three files at a time (Moodle answers each one slowly; three together is about three times faster) */
     async function worker(){while(next<list.length){const j=next++,{s:st,f}=list[j];
       try{let b=cache.get(f.url);
         if(!b){live.set(j,0);
-          const onp=(n,size)=>{live.set(j,size?Math.min(.99,n/size):Math.min(.9,n/2e6));show()};
+          const onp=(n,size)=>{came.set(j,n);live.set(j,size?Math.min(.99,n/size):Math.min(.9,n/2e6));show()};
           try{b=await fetchFile(f,onp)}catch(e){if(/الجلسة/.test(e.message))throw e;b=await fetchFile(f,onp)} /* second try */
           cache.set(f.url,b)}
-        got[j]=b;bytes+=b.size;
+        got[j]=b;came.delete(j);bytes+=b.size;
       }catch(e){failed.push(`${st.name}: ${f.name}`);if(/الجلسة/.test(e.message)){next=list.length;throw e}}
-      live.delete(j);doneN++;show()}}
+      live.delete(j);came.delete(j);doneN++;show()}}
     await Promise.all([worker(),worker(),worker()]);
     const entries=[];
     list.forEach(({s:st,f},j)=>{const b=got[j];if(!b)return;
