@@ -11,6 +11,7 @@
 - Test: a local server with ranges that drops the connection, refuses extra connections, changes the ETag, answers 403; compare the saved file's hash with the original.
 
 ## Log (newest first)
+- 1.7.2 (2026-12-28, Claude Adam, same thread, user: «the window's title is the submission's name; why isn't it the file's title?»): the ZIP is named «exercise - section - course», the exercise first (since 1.1.0 it was last).
 - 1.7.1 (2026-12-28, Claude Adam, same thread, user: «still in steps of 0.10 MB, I want every 1% of a MB»): the data arrives in batches, so the counter now runs between them (`step`, `it.shown`), never above what arrived. Every size in both windows has two decimals («only one decimal shows»), and the Moodle card counts the bytes on their way, not only finished files.
 - 1.7.0 (2026-12-27, Claude Adam, same thread, user: «the download counter should show every 10 KB»): the counter has two decimals of a MB and is painted when another 10 KB arrived (`beat`), at most once per screen frame; before, one decimal every 0.7 s.
 - 1.6.0 (2026-12-27, Claude Adam, same thread, user: «the Downloader link should be fahedbaker.web.app/downloader»): every push to main also publishes there, open, with no account lock, because the bookmark loads the script inside other sites. fbs-moodle.web.app stays until the user has pasted the new bookmark code, then it closes and its step leaves deploy.yml: bookmarks made before load their script from it; only its page sends to the new address.
