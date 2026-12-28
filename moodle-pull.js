@@ -4,7 +4,7 @@
 (function(){
 'use strict';
 if(window.__gradePull){window.__gradePull.remove();}
-const VER='moodle-1.5.0';
+const VER='moodle-1.5.1';
 /* 1.2.0 (user 2026-12-27: «merge the two, one icon; Moodle's icon serves other sites too»): the one bookmark looks at the page.
    An exercise in Moodle = this card. Any other page, in Moodle or any site = the download manager (downloads.js). */
 if(!(window.M&&M.cfg&&M.cfg.wwwroot&&/\/mod\/assign\/view\.php/.test(location.pathname))){
@@ -149,10 +149,12 @@ const groupName=(()=>{const sel=D.querySelector('select[name="group"]');
   const cur=D.querySelector('[class*="group"] [data-selected-option]');
   const t=cur?cur.textContent.replace(/\s+/g,' ').trim():'';return /^(كل|جميع|all)(\s|$)/i.test(plain(t))?'':t})();
 const safe=s=>s.replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim();
-/* the course is the part cut when the name is too long for a file (255 bytes; an Arabic letter takes 2) */
-const zipName=(()=>{const tail=[courseName.includes(groupName)?'':groupName,assignName].map(t=>safe(t).slice(0,50).trim()).filter(Boolean);
-  const head=safe(courseName).slice(0,110-tail.join(' - ').length).trim();
-  return[head,...tail].filter(Boolean).join(' - ')||'Moodle '+new Date().toLocaleDateString('en-CA')})();
+/* the exercise's name comes first, as in the window's title (user 2026-12-28: «why isn't it the file's title?»), so it shows even where a long name is cut.
+   The section and the course follow, since exercises are often called the same in several of them.
+   The course is the part cut when the name is too long for a file (255 bytes; an Arabic letter takes 2) */
+const zipName=(()=>{const head=[assignName,courseName.includes(groupName)?'':groupName].map(t=>safe(t).slice(0,50).trim()).filter(Boolean);
+  const course=safe(courseName).slice(0,110-head.join(' - ').length).trim();
+  return[...head,course].filter(Boolean).join(' - ')||'Moodle '+new Date().toLocaleDateString('en-CA')})();
 const isGrading=/\/mod\/assign\/view\.php/.test(url.pathname)&&url.searchParams.get('action')==='grading';
 if(!cfg.wwwroot){stage(0,'bad','هذه ليست صفحة مودل');return}
 if(!isGrading){stage(0,'warn','افتح التمرين، ثم «عرض جميع التسليمات»، ثم اضغط الزر من المفضلة');return}
